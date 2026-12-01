@@ -1,18 +1,6 @@
-import type { ExerciseWeekday } from '@/types/models'
-
 function pad(value: number) {
   return value.toString().padStart(2, '0')
 }
-
-const weekdayOrder: ExerciseWeekday[] = [
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-  'sunday',
-]
 
 export function formatDateKey(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
@@ -22,9 +10,79 @@ export function getTodayKey() {
   return formatDateKey(new Date())
 }
 
+export function getCurrentMonthKey(reference = new Date()) {
+  return `${reference.getFullYear()}-${pad(reference.getMonth() + 1)}`
+}
+
+export function getMonthKeyFromDateKey(dateKey: string) {
+  return dateKey.slice(0, 7)
+}
+
 export function parseDateKey(value: string) {
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year, month - 1, day)
+}
+
+export function parseMonthKey(monthKey: string) {
+  const [year, month] = monthKey.split('-').map(Number)
+  return new Date(year, month - 1, 1)
+}
+
+export function formatMonthLabel(monthKey: string) {
+  return parseMonthKey(monthKey).toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+export function shiftMonthKey(monthKey: string, deltaMonths: number) {
+  const date = parseMonthKey(monthKey)
+  date.setMonth(date.getMonth() + deltaMonths)
+  return getCurrentMonthKey(date)
+}
+
+export function getDaysInMonth(monthKey: string) {
+  const [year, month] = monthKey.split('-').map(Number)
+  return new Date(year, month, 0).getDate()
+}
+
+export function getMonthDateKeys(monthKey: string) {
+  const totalDays = getDaysInMonth(monthKey)
+  return Array.from({ length: totalDays }, (_, index) => `${monthKey}-${pad(index + 1)}`)
+}
+
+export interface MonthCalendarCell {
+  dateKey: string | null
+  dayNumber: number | null
+}
+
+/**
+ * Returns Monday-first calendar grid cells for the given YYYY-MM monthKey.
+ */
+export function getMonthCalendarCells(monthKey: string): MonthCalendarCell[] {
+  const firstDay = parseMonthKey(monthKey)
+  const dayOfWeek = firstDay.getDay() // 0 = Sunday .. 6 = Saturday
+  const leadingEmpty = dayOfWeek === 0 ? 6 : dayOfWeek - 1
+  const totalDays = getDaysInMonth(monthKey)
+
+  const cells: MonthCalendarCell[] = Array.from({ length: leadingEmpty }, () => ({
+    dateKey: null,
+    dayNumber: null,
+  }))
+
+  for (let day = 1; day <= totalDays; day += 1) {
+    cells.push({
+      dateKey: `${monthKey}-${pad(day)}`,
+      dayNumber: day,
+    })
+  }
+
+  const trailingEmpty = (7 - (cells.length % 7)) % 7
+  for (let index = 0; index < trailingEmpty; index += 1) {
+    cells.push({ dateKey: null, dayNumber: null })
+  }
+
+  return cells
 }
 
 export function formatDateLabel(value: string) {
@@ -89,28 +147,6 @@ export function getCurrentWeekDays(reference = new Date()) {
       key: formatDateKey(date),
       weekday: date.toLocaleDateString(undefined, { weekday: 'short' }),
       dayNumber: date.getDate(),
-      weekdayKey: getExerciseWeekdayFromDateKey(formatDateKey(date)),
     }
   })
-}
-
-export function getExerciseWeekdayOrder(weekday: ExerciseWeekday) {
-  return weekdayOrder.indexOf(weekday)
-}
-
-export function getExerciseWeekdayFromDateKey(value: string): ExerciseWeekday {
-  const day = parseDateKey(value).getDay()
-  if (day === 0) {
-    return 'sunday'
-  }
-
-  return weekdayOrder[day - 1] ?? 'monday'
-}
-
-export function getExerciseWeekdayLabel(weekday: ExerciseWeekday) {
-  return weekday[0].toUpperCase() + weekday.slice(1)
-}
-
-export function getExerciseWeekdayKeys() {
-  return [...weekdayOrder]
 }

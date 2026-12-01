@@ -1,12 +1,11 @@
 import {
   ChartNoAxesColumn,
   ChevronDown,
-  Dumbbell,
   ListTodo,
   LogOut,
   Settings,
   SunMedium,
-  Trophy,
+  Target,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -28,10 +27,9 @@ import { cn } from '@/lib/utils'
 
 const navigationItems = [
   { to: '/today', label: 'Today', icon: SunMedium },
-  { to: '/exercises', label: 'Exercises', icon: Dumbbell },
+  { to: '/goals', label: 'Monthly Goals', icon: Target },
   { to: '/trackers', label: 'Trackers', icon: ListTodo },
   { to: '/history', label: 'History', icon: ChartNoAxesColumn },
-  { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
 ]
 
 const pageTitles: Record<string, { title: string; description: string }> = {
@@ -39,21 +37,17 @@ const pageTitles: Record<string, { title: string; description: string }> = {
     title: 'Today',
     description: 'Track the rhythm of today with one-hand friendly logging.',
   },
+  '/goals': {
+    title: 'Monthly Goals',
+    description: 'Track December & monthly goals daily, manage Tewa’s goals, and keep each other accountable.',
+  },
   '/trackers': {
     title: 'Trackers',
     description: 'Shape the habits and signals you want DAIL to follow.',
   },
-  '/exercises': {
-    title: 'Exercises',
-    description: 'Follow your day-by-day plan, lock in progress, and tune each movement.',
-  },
   '/history': {
     title: 'History',
-    description: 'Review past days, scores, streaks, and trend lines.',
-  },
-  '/leaderboard': {
-    title: 'Leaderboard',
-    description: 'Track weekly XP rankings and rivalry progress.',
+    description: 'Explore your calendar chart, tap any day to inspect it, and track trends.',
   },
   '/settings': {
     title: 'Settings',
@@ -88,7 +82,7 @@ export function AppShell() {
   const accountEmail = profile?.email || user?.email || ''
   const profilePhotoUrl = user?.photoURL || null
   const userInitials = getUserInitials(displayName)
-  const showWeekStrip = pathname !== '/exercises'
+  const showWeekStrip = pathname !== '/goals'
 
   async function handleSignOut() {
     try {
@@ -217,7 +211,7 @@ export function AppShell() {
       </div>
 
       <nav className="frosted-strip fixed inset-x-4 bottom-0 z-40 px-3 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
-        <div className="mx-auto grid max-w-2xl grid-cols-5 gap-2">
+        <div className="mx-auto grid max-w-2xl grid-cols-4 gap-2">
           {navigationItems.map((item) => (
             <NavLink key={item.to} to={item.to} className="block">
               {({ isActive }) => (

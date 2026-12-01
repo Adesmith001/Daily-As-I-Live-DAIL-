@@ -1,23 +1,6 @@
 import type { Timestamp } from 'firebase/firestore'
 
 export type TrackerType = 'checkbox' | 'range'
-export type ExerciseWeekday =
-  | 'monday'
-  | 'tuesday'
-  | 'wednesday'
-  | 'thursday'
-  | 'friday'
-  | 'saturday'
-  | 'sunday'
-
-export type ExerciseCategory =
-  | 'warmup'
-  | 'workout'
-  | 'cardio'
-  | 'core'
-  | 'mobility'
-  | 'recovery'
-  | 'full-body'
 
 export type AppTheme =
   | 'Mist'
@@ -93,87 +76,69 @@ export interface WeeklySummary {
   completionRate: number
 }
 
-export interface ExerciseWorkoutDocument {
+export type MonthlyGoalBoard = 'personal' | 'tewa'
+
+export type MonthlyGoalCadence = 'daily' | 'weekly_5' | 'weekly_1' | 'monthly_count'
+
+export interface MonthlyGoalDocument {
   id: string
   userId: string
-  templateItemId?: string | null
-  name: string
-  weekday: ExerciseWeekday
-  weekdayOrder: number
-  category: ExerciseCategory
-  description: string
-  target: string
-  videoUrl: string
-  videoSearchQuery: string
-  isActive: boolean
-  displayOrder: number
-  createdAt?: Timestamp | null
-  updatedAt?: Timestamp | null
-}
-
-export interface ExerciseWorkoutFormValues {
-  name: string
-  weekday: ExerciseWeekday
-  category: ExerciseCategory
-  description: string
-  target: string
-  videoUrl: string
-  videoSearchQuery: string
-  isActive: boolean
-}
-
-export interface ExerciseEntryDocument {
-  id: string
-  userId: string
-  workoutId: string
-  entryDate: string
-  isCompleted: boolean
-  createdAt?: Timestamp | null
-  updatedAt?: Timestamp | null
-}
-
-export interface ExerciseProfileDocument {
-  id: string
-  userId: string
-  xpTotal: number
-  weeklyXp: number
-  currentStreak: number
-  bestStreak: number
-  weeklyAdherence: number
-  badges: string[]
-  defaultTemplateVersionImported: string | null
-  rivalUid: string | null
-  createdAt?: Timestamp | null
-  updatedAt?: Timestamp | null
-}
-
-export interface ExerciseTemplateItem {
-  templateItemId: string
-  weekday: ExerciseWeekday
-  category: ExerciseCategory
-  name: string
-  description: string
-  target: string
-  videoUrl: string
-  videoSearchQuery: string
-  displayOrder: number
-}
-
-export interface ExerciseTemplate {
-  templateId: string
-  version: string
+  board: MonthlyGoalBoard
+  monthKey: string
+  category: string
   title: string
-  description: string
-  items: ExerciseTemplateItem[]
+  targetLabel: string
+  cadence: MonthlyGoalCadence
+  targetCount: number
+  isActive: boolean
+  displayOrder: number
+  createdAt?: Timestamp | null
+  updatedAt?: Timestamp | null
 }
 
-export interface ExerciseLeaderboardPublicDocument {
+export interface MonthlyGoalFormValues {
+  board: MonthlyGoalBoard
+  monthKey: string
+  category: string
+  title: string
+  targetLabel: string
+  cadence: MonthlyGoalCadence
+  targetCount: number
+  isActive: boolean
+}
+
+export interface MonthlyGoalLogDocument {
+  id: string
+  userId: string
+  goalId: string
+  board: MonthlyGoalBoard
+  monthKey: string
+  entryDate: string
+  completed: boolean
+  createdAt?: Timestamp | null
+  updatedAt?: Timestamp | null
+}
+
+export interface MonthlyAccountabilityGoalSummary {
+  goalId: string
+  category: string
+  title: string
+  targetLabel: string
+  cadence: MonthlyGoalCadence
+  targetCount: number
+  completedDates: string[]
+}
+
+export interface MonthlyAccountabilityPublicDocument {
   id: string
   userId: string
   displayName: string
-  weeklyXp: number
-  xpTotal: number
-  weeklyAdherence: number
-  currentStreak: number
+  monthKey: string
+  board: MonthlyGoalBoard
+  totalGoals: number
+  completedTodayCount: number
+  todayDate: string
+  totalCompletionsThisMonth: number
+  goals: MonthlyAccountabilityGoalSummary[]
   updatedAt?: Timestamp | null
 }

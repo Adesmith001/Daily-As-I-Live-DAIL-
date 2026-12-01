@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { EmptyState } from "@/components/common/empty-state";
 import { LoadingScreen } from "@/components/common/loading-screen";
+import { PaginationControls } from "@/components/common/pagination-controls";
 import { TrackerFormDialog } from "@/components/trackers/tracker-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/contexts/auth-context";
+import { paginateItems } from "@/lib/monthly-goal-progress";
 import {
   createTrackerSection,
   subscribeToTrackerSections,
@@ -41,6 +43,7 @@ export function TrackersPage() {
   const [saving, setSaving] = useState(false);
   const [newSectionName, setNewSectionName] = useState("");
   const [creatingSection, setCreatingSection] = useState(false);
+  const [sectionPages, setSectionPages] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (!user) {
@@ -322,98 +325,121 @@ export function TrackersPage() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="space-y-4">
-                  {sectionGroup.trackers.map((tracker) => {
-                    const index = trackerIndexById.get(tracker.id) ?? -1;
-                    return (
-                      <Card key={tracker.id} className="overflow-hidden rounded-[1.6rem]">
-                        <CardContent className="space-y-4 p-5">
-                          <div className="space-y-3">
-                            <h3 className="wrap-break-words whitespace-pre-wrap text-2xl leading-tight">
-                              {tracker.name}
-                            </h3>
-
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge variant="secondary">{tracker.type}</Badge>
-                              {!tracker.isActive ? (
-                                <Badge variant="outline">inactive</Badge>
-                              ) : null}
-                            </div>
-
-                            {tracker.description ? (
-                              <p className="wrap-break-words text-sm text-muted-foreground">
-                                {tracker.description}
-                              </p>
-                            ) : (
-                              <p className="text-sm text-muted-foreground">
-                                No description added yet.
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                            <div className="flex items-center gap-3">
-                              <span className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-                                Active
-                              </span>
-                              <Switch
-                                checked={tracker.isActive}
-                                onCheckedChange={(checked) =>
-                                  void handleToggle(tracker, checked)
-                                }
-                              />
-                            </div>
-
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                disabled={index <= 0}
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  void handleMove(tracker.id, "up")
-                                }
-                              >
-                                <ArrowUp className="size-4" />
-                                Up
-                              </Button>
-                              <Button
-                                disabled={
-                                  index === -1 || index >= trackers.length - 1
-                                }
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  void handleMove(tracker.id, "down")
-                                }
-                              >
-                                <ArrowDown className="size-4" />
-                                Down
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                  setEditingTracker(tracker);
-                                  setDialogOpen(true);
-                                }}
-                              >
-                                <Pencil className="size-4" />
-                                Edit
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => void handleDelete(tracker)}
-                              >
-                                <Trash2 className="size-4" />
-                                Delete
-                              </Button>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
+                <div className="space-y-3">
+                  {(() => {
+                    const paginatedSection = paginateItems(
+                      sectionGroup.trackers,
+                      sectionPages[sectionGroup.id] ?? 1,
+                      8,
                     );
-                  })}
+                    return (
+                      <>
+                        {paginatedSection.items.map((tracker) => {
+                          const index = trackerIndexById.get(tracker.id) ?? -1;
+                          return (
+                            <Card key={tracker.id} className="overflow-hidden rounded-[1.4rem]">
+                              <CardContent className="space-y-3 p-4">
+                                <div className="space-y-2">
+                                  <h3 className="wrap-break-words whitespace-pre-wrap text-base font-semibold leading-snug">
+                                    {tracker.name}
+                                  </h3>
+
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="secondary">{tracker.type}</Badge>
+                                    {!tracker.isActive ? (
+                                      <Badge variant="outline">inactive</Badge>
+                                    ) : null}
+                                  </div>
+
+                                  {tracker.description ? (
+                                    <p className="wrap-break-words text-xs text-muted-foreground">
+                                      {tracker.description}
+                                    </p>
+                                  ) : (
+                                    <p className="text-xs text-muted-foreground">
+                                      No description added yet.
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+                                      Active
+                                    </span>
+                                    <Switch
+                                      checked={tracker.isActive}
+                                      onCheckedChange={(checked) =>
+                                        void handleToggle(tracker, checked)
+                                      }
+                                    />
+                                  </div>
+
+                                  <div className="flex flex-wrap gap-2">
+                                    <Button
+                                      disabled={index <= 0}
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() =>
+                                        void handleMove(tracker.id, "up")
+                                      }
+                                    >
+                                      <ArrowUp className="size-4" />
+                                      Up
+                                    </Button>
+                                    <Button
+                                      disabled={
+                                        index === -1 || index >= trackers.length - 1
+                                      }
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() =>
+                                        void handleMove(tracker.id, "down")
+                                      }
+                                    >
+                                      <ArrowDown className="size-4" />
+                                      Down
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        setEditingTracker(tracker);
+                                        setDialogOpen(true);
+                                      }}
+                                    >
+                                      <Pencil className="size-4" />
+                                      Edit
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => void handleDelete(tracker)}
+                                    >
+                                      <Trash2 className="size-4" />
+                                      Delete
+                                    </Button>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          );
+                        })}
+                        <PaginationControls
+                          itemLabel="trackers"
+                          page={paginatedSection.page}
+                          totalItems={paginatedSection.totalItems}
+                          totalPages={paginatedSection.totalPages}
+                          onPageChange={(next) =>
+                            setSectionPages((current) => ({
+                              ...current,
+                              [sectionGroup.id]: next,
+                            }))
+                          }
+                        />
+                      </>
+                    );
+                  })()}
                 </div>
               )}
             </section>

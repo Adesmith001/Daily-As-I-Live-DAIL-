@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ArrowRight, CheckCircle2, Circle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { EmptyState } from '@/components/common/empty-state'
 import { LoadingScreen } from '@/components/common/loading-screen'
 import { MetricCard } from '@/components/common/metric-card'
+import { PaginationControls } from '@/components/common/pagination-controls'
 import { DailyTrackerCard } from '@/components/today/daily-tracker-card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { useAuth } from '@/contexts/auth-context'
-import { formatFriendlyDay, getTodayKey } from '@/lib/date'
+import { formatFriendlyDay, getCurrentMonthKey, getTodayKey } from '@/lib/date'
+import { paginateItems } from '@/lib/monthly-goal-progress'
 import {
   buildDailySummaries,
   buildWeeklySummary,
@@ -20,18 +26,41 @@ import {
   subscribeToHistoryEntries,
   upsertDailyEntry,
 } from '@/services/daily-entry-service'
+import {
+  setMonthlyGoalLog,
+  subscribeToMonthlyGoalLogs,
+  subscribeToMonthlyGoals,
+  syncMonthlyAccountabilityPublic,
+} from '@/services/monthly-goal-service'
 import { subscribeToTrackers } from '@/services/tracker-service'
-import type { DailyEntryDocument, TrackerDocument } from '@/types/models'
+import { cn } from '@/lib/utils'
+import type {
+  DailyEntryDocument,
+  MonthlyGoalBoard,
+  MonthlyGoalDocument,
+  MonthlyGoalLogDocument,
+  TrackerDocument,
+} from '@/types/models'
+
+const DAILY_GOALS_PER_PAGE = 8
+const MONTHLY_GOALS_PER_PAGE = 6
 
 export function TodayPage() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const [trackers, setTrackers] = useState<TrackerDocument[]>([])
   const [entries, setEntries] = useState<DailyEntryDocument[]>([])
   const [historyEntries, setHistoryEntries] = useState<DailyEntryDocument[]>([])
+  const [monthlyGoals, setMonthlyGoals] = useState<MonthlyGoalDocument[]>([])
+  const [monthlyLogs, setMonthlyLogs] = useState<MonthlyGoalLogDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [savingTrackerIds, setSavingTrackerIds] = useState<string[]>([])
+  const [savingGoalIds, setSavingGoalIds] = useState<string[]>([])
+  const [trackerPage, setTrackerPage] = useState(1)
+  const [monthlyPage, setMonthlyPage] = useState(1)
+  const [goalBoardFilter, setGoalBoardFilter] = useState<MonthlyGoalBoard>('personal')
 
   const today = getTodayKey()
+  const currentMonthKey = getCurrentMonthKey()
 
   useEffect(() => {
     if (!user) {
@@ -44,11 +73,15 @@ export function TodayPage() {
     })
     const unsubscribeEntries = subscribeToEntriesByDate(user.uid, today, setEntries)
     const unsubscribeHistory = subscribeToHistoryEntries(user.uid, setHistoryEntries)
+    const unsubscribeGoals = subscribeToMonthlyGoals(user.uid, setMonthlyGoals)
+    const unsubscribeGoalLogs = subscribeToMonthlyGoalLogs(user.uid, setMonthlyLogs)
 
     return () => {
       unsubscribeTrackers()
       unsubscribeEntries()
       unsubscribeHistory()
+      unsubscribeGoals()
+      unsubscribeGoalLogs()
     }
   }, [today, user])
 
@@ -56,6 +89,11 @@ export function TodayPage() {
     () => trackers.filter((tracker) => tracker.isActive),
     [trackers],
   )
+  const paginatedTrackers = useMemo(
+    () => paginateItems(activeTrackers, trackerPage, DAILY_GOALS_PER_PAGE),
+    [activeTrackers, trackerPage],
+  )
+
   const entriesByTrackerId = useMemo(
     () => new Map(entries.map((entry) => [entry.trackerId, entry])),
     [entries],
@@ -65,10 +103,33 @@ export function TodayPage() {
   const weeklySummary = buildWeeklySummary(summaries)
   const streak = calculateCurrentStreak(summaries)
 
-  async function handleSave(
-    tracker: TrackerDocument,
-    value: boolean | number,
-  ) {
+  const activeMonthlyGoals = useMemo(
+    () =>
+      monthlyGoals.filter(
+        (goal) =>
+          goal.isActive &&
+          goal.monthKey === currentMonthKey &&
+          goal.board === goalBoardFilter,
+      ),
+    [currentMonthKey, goalBoardFilter, monthlyGoals],
+  )
+
+  const paginatedMonthlyGoals = useMemo(
+    () => paginateItems(activeMonthlyGoals, monthlyPage, MONTHLY_GOALS_PER_PAGE),
+    [activeMonthlyGoals, monthlyPage],
+  )
+
+  const todayCompletedGoalIds = useMemo(
+    () =>
+      new Set(
+        monthlyLogs
+          .filter((log) => log.entryDate === today && log.completed)
+          .map((log) => log.goalId),
+      ),
+    [monthlyLogs, today],
+  )
+
+  async function handleSave(tracker: TrackerDocument, value: boolean | number) {
     if (!user) {
       return
     }
@@ -106,6 +167,56 @@ export function TodayPage() {
     }
   }
 
+  async function handleToggleMonthlyGoal(goal: MonthlyGoalDocument, completed: boolean) {
+    if (!user) {
+      return
+    }
+
+    const existingLog = monthlyLogs.find(
+      (log) => log.goalId === goal.id && log.entryDate === today,
+    )
+
+    setSavingGoalIds((current) => [...current, goal.id])
+    try {
+      await setMonthlyGoalLog({
+        userId: user.uid,
+        goal,
+        entryDate: today,
+        completed,
+        existingLog,
+      })
+
+      const nextLogs = completed
+        ? [
+            ...monthlyLogs.filter((log) => log.goalId !== goal.id || log.entryDate !== today),
+            {
+              id: `${user.uid}_${goal.id}_${today}`,
+              userId: user.uid,
+              goalId: goal.id,
+              board: goal.board,
+              monthKey: goal.monthKey,
+              entryDate: today,
+              completed: true,
+            },
+          ]
+        : monthlyLogs.filter((log) => !(log.goalId === goal.id && log.entryDate === today))
+
+      await syncMonthlyAccountabilityPublic({
+        userId: user.uid,
+        displayName: profile?.displayName || user.displayName || 'DAIL member',
+        monthKey: currentMonthKey,
+        board: goal.board,
+        goals: monthlyGoals,
+        logs: nextLogs,
+      })
+    } catch (error) {
+      console.error('Could not save monthly goal check-in', error)
+      toast.error('Could not save that goal check-in.')
+    } finally {
+      setSavingGoalIds((current) => current.filter((item) => item !== goal.id))
+    }
+  }
+
   if (loading) {
     return <LoadingScreen fullscreen={false} label="Loading your trackers..." />
   }
@@ -118,7 +229,7 @@ export function TodayPage() {
             <p className="theme-chip inline-flex px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em]">
               Today
             </p>
-            <h2 className="text-[2.7rem] leading-none tracking-[-0.06em]">
+            <h2 className="text-[2.4rem] leading-none tracking-[-0.06em]">
               {dailyScore !== null ? `${dailyScore}/10` : 'No score yet'}
             </h2>
             <p className="max-w-xs text-sm leading-6 text-muted-foreground">
@@ -128,7 +239,7 @@ export function TodayPage() {
 
           <div className="theme-soft-panel px-4 py-3">
             <p className="section-kicker">Focus day</p>
-            <p className="mt-2 text-xl font-semibold tracking-[-0.04em]">
+            <p className="mt-2 text-lg font-semibold tracking-[-0.03em]">
               {formatFriendlyDay(today)}
             </p>
           </div>
@@ -159,10 +270,10 @@ export function TodayPage() {
 
       <section className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
         <div>
-          <p className="section-kicker">Habits</p>
-          <h3 className="mt-1 text-3xl tracking-[-0.05em]">Today's list</h3>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Tap through your daily check-ins with one hand and keep your momentum visible.
+          <p className="section-kicker">Daily goals</p>
+          <h3 className="mt-1 text-2xl tracking-[-0.04em]">Today&apos;s list</h3>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            Tap through your daily check-ins cleanly without clutter.
           </p>
         </div>
         <Badge variant="outline">{activeTrackers.length} active</Badge>
@@ -171,11 +282,11 @@ export function TodayPage() {
       {activeTrackers.length === 0 ? (
         <EmptyState
           description="Create your first tracker on the Trackers page, then it will appear here for fast daily logging."
-          title="No active trackers yet"
+          title="No active daily goals yet"
         />
       ) : (
         <div className="space-y-3">
-          {activeTrackers.map((tracker) => (
+          {paginatedTrackers.items.map((tracker) => (
             <DailyTrackerCard
               key={tracker.id}
               entry={entriesByTrackerId.get(tracker.id)}
@@ -186,8 +297,131 @@ export function TodayPage() {
               onRangeSelect={(value) => handleSave(tracker, value)}
             />
           ))}
+
+          <PaginationControls
+            itemLabel="daily goals"
+            page={paginatedTrackers.page}
+            totalItems={paginatedTrackers.totalItems}
+            totalPages={paginatedTrackers.totalPages}
+            onPageChange={setTrackerPage}
+          />
         </div>
       )}
+
+      <section className="space-y-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <div>
+            <p className="section-kicker">Monthly goals check-in</p>
+            <h3 className="mt-1 text-xl font-semibold tracking-[-0.02em]">
+              Daily check-in for monthly goals
+            </h3>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-full bg-muted p-1">
+              <button
+                className={cn(
+                  'rounded-full px-3 py-1 text-xs font-medium transition',
+                  goalBoardFilter === 'personal'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground',
+                )}
+                type="button"
+                onClick={() => {
+                  setGoalBoardFilter('personal')
+                  setMonthlyPage(1)
+                }}
+              >
+                My goals
+              </button>
+              <button
+                className={cn(
+                  'rounded-full px-3 py-1 text-xs font-medium transition',
+                  goalBoardFilter === 'tewa'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground',
+                )}
+                type="button"
+                onClick={() => {
+                  setGoalBoardFilter('tewa')
+                  setMonthlyPage(1)
+                }}
+              >
+                Tewa&apos;s goals
+              </button>
+            </div>
+
+            <Button asChild size="sm" variant="outline">
+              <Link to="/goals">
+                Manage goals
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        {activeMonthlyGoals.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <p className="text-xs text-muted-foreground">
+                {goalBoardFilter === 'tewa'
+                  ? "No goals on Tewa's monthly board yet. Load Teniola / Tewa's template or add goals in Monthly Goals."
+                  : "No personal monthly goals yet. Load Tolu's or Teniola's December template in Monthly Goals."}
+              </p>
+              <Button asChild size="sm">
+                <Link to="/goals">Open Monthly Goals</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-2">
+            {paginatedMonthlyGoals.items.map((goal) => {
+              const done = todayCompletedGoalIds.has(goal.id)
+              const saving = savingGoalIds.includes(goal.id)
+              return (
+                <Card key={goal.id}>
+                  <CardContent className="flex items-center justify-between gap-3 p-3.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {goal.title}
+                      </p>
+                      <p className="text-[0.7rem] text-muted-foreground">
+                        {goal.category} • {goal.targetLabel}
+                      </p>
+                    </div>
+                    <button
+                      className={cn(
+                        'flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition',
+                        done
+                          ? 'tracker-action-active border-transparent'
+                          : 'tracker-action-idle text-foreground hover:bg-muted',
+                      )}
+                      disabled={saving}
+                      type="button"
+                      onClick={() => void handleToggleMonthlyGoal(goal, !done)}
+                    >
+                      {done ? (
+                        <CheckCircle2 className="size-3.5" />
+                      ) : (
+                        <Circle className="size-3.5" />
+                      )}
+                      {done ? 'Done' : 'Check off'}
+                    </button>
+                  </CardContent>
+                </Card>
+              )
+            })}
+
+            <PaginationControls
+              itemLabel="monthly goals"
+              page={paginatedMonthlyGoals.page}
+              totalItems={paginatedMonthlyGoals.totalItems}
+              totalPages={paginatedMonthlyGoals.totalPages}
+              onPageChange={setMonthlyPage}
+            />
+          </div>
+        )}
+      </section>
     </div>
   )
 }

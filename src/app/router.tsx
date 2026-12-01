@@ -4,10 +4,9 @@ import { AppShell } from '@/components/layout/app-shell'
 import { LoadingScreen } from '@/components/common/loading-screen'
 import { useAuth } from '@/contexts/auth-context'
 import { DailyDetailPage } from '@/pages/daily-detail-page'
-import { ExercisesPage } from '@/pages/exercises-page'
 import { HistoryPage } from '@/pages/history-page'
 import { LandingPage } from '@/pages/landing-page'
-import { LeaderboardPage } from '@/pages/leaderboard-page'
+import { MonthlyGoalsPage } from '@/pages/monthly-goals-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { SignInPage } from '@/pages/sign-in-page'
 import { SignUpPage } from '@/pages/sign-up-page'
@@ -55,12 +54,13 @@ export function AppRouter() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/today" element={<TodayPage />} />
-          <Route path="/exercises" element={<ExercisesPage />} />
+          <Route path="/goals" element={<MonthlyGoalsPage />} />
           <Route path="/trackers" element={<TrackersPage />} />
           <Route path="/history" element={<HistoryPage />} />
-          <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/history/:date" element={<DailyDetailPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/exercises" element={<Navigate to="/today" replace />} />
+          <Route path="/leaderboard" element={<Navigate to="/goals" replace />} />
         </Route>
       </Route>
 

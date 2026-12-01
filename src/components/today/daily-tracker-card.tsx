@@ -35,18 +35,20 @@ export function DailyTrackerCard({
 
   return (
     <Card className="relative overflow-hidden rounded-[1.6rem]">
-      <div className={cn('absolute bottom-5 left-0 top-5 w-1.5 rounded-full', accentClass)} />
-      <CardContent className="space-y-5 p-5 pl-7">
+      <div className={cn('absolute bottom-4 left-0 top-4 w-1.5 rounded-full', accentClass)} />
+      <CardContent className="space-y-3.5 p-4 pl-6">
         <div className="flex items-start justify-between gap-3">
-          <div className="space-y-2">
-            <div className="flex items-start gap-2">
-              <h3 className="break-words text-[1.28rem] tracking-[-0.04em]">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="break-words text-[0.95rem] font-semibold leading-snug tracking-[-0.015em]">
                 {tracker.name}
               </h3>
-              <Badge variant="secondary">{tracker.type}</Badge>
+              <Badge variant="secondary" className="text-[0.68rem]">
+                {tracker.type}
+              </Badge>
             </div>
             {tracker.description ? (
-              <p className="break-words text-sm leading-6 text-muted-foreground">
+              <p className="break-words text-xs leading-5 text-muted-foreground">
                 {tracker.description}
               </p>
             ) : null}
@@ -66,10 +68,10 @@ export function DailyTrackerCard({
         </div>
 
         {tracker.type === 'checkbox' ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               className={cn(
-                'flex min-h-13 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition',
+                'flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition',
                 entry?.checkboxValue === true
                   ? 'tracker-action-active border-transparent'
                   : 'tracker-action-idle text-foreground',
@@ -77,12 +79,12 @@ export function DailyTrackerCard({
               disabled={isSaving}
               onClick={() => void onCheckboxSelect(true)}
             >
-              <CheckCircle2 className="size-4" />
+              <CheckCircle2 className="size-3.5" />
               Done
             </button>
             <button
               className={cn(
-                'flex min-h-13 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition',
+                'flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition',
                 entry?.checkboxValue === false
                   ? 'tracker-action-dark border-transparent'
                   : 'tracker-action-idle text-foreground',
@@ -90,7 +92,7 @@ export function DailyTrackerCard({
               disabled={isSaving}
               onClick={() => void onCheckboxSelect(false)}
             >
-              <Circle className="size-4" />
+              <Circle className="size-3.5" />
               Not today
             </button>
           </div>

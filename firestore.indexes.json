@@ -43,7 +43,7 @@
       ]
     },
     {
-      "collectionGroup": "exerciseWorkouts",
+      "collectionGroup": "monthlyGoals",
       "queryScope": "COLLECTION",
       "fields": [
         {
@@ -51,8 +51,8 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "weekdayOrder",
-          "order": "ASCENDING"
+          "fieldPath": "monthKey",
+          "order": "DESCENDING"
         },
         {
           "fieldPath": "displayOrder",
@@ -61,7 +61,7 @@
       ]
     },
     {
-      "collectionGroup": "exerciseEntries",
+      "collectionGroup": "monthlyGoalLogs",
       "queryScope": "COLLECTION",
       "fields": [
         {
@@ -69,25 +69,7 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "entryDate",
-          "order": "DESCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "exerciseLeaderboardPublic",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "weeklyXp",
-          "order": "DESCENDING"
-        },
-        {
-          "fieldPath": "weeklyAdherence",
-          "order": "DESCENDING"
-        },
-        {
-          "fieldPath": "currentStreak",
+          "fieldPath": "monthKey",
           "order": "DESCENDING"
         }
       ]
