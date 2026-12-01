@@ -233,16 +233,19 @@ export function HistoryPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
+          accentColor="hsl(var(--ring-move))"
           helper="Days in a row with at least one logged entry."
           label="Current streak"
           value={`${currentStreak} days`}
         />
         <MetricCard
+          accentColor="hsl(var(--ring-goals))"
           helper="Your longest recorded run so far."
           label="Best streak"
           value={`${bestStreak} days`}
         />
         <MetricCard
+          accentColor="hsl(var(--ring-tewa))"
           helper={`${weeklySummary.daysLogged} logged days and ${weeklySummary.completionRate}% completion this week.`}
           label="Weekly summary"
           value={

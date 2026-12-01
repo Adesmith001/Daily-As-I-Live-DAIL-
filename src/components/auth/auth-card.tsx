@@ -21,16 +21,16 @@ export function AuthCard({
 }) {
   return (
     <div className="app-frame justify-center pb-10 pt-6">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-8">
-        <LogoMark />
-        <div className="page-header border-b-0 pb-0">
-          <div className="space-y-3">
-            <p className="theme-chip inline-flex px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em]">
-                Welcome
-            </p>
-            <h1 className="text-4xl tracking-[-0.06em]">{title}</h1>
-            <p className="max-w-sm text-sm leading-6 text-muted-foreground">{description}</p>
-          </div>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-7">
+        <Link className="w-fit" to="/">
+          <LogoMark />
+        </Link>
+        <div className="space-y-2.5">
+          <p className="theme-chip inline-flex px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em]">
+            Welcome
+          </p>
+          <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{title}</h1>
+          <p className="max-w-sm text-sm leading-6 text-muted-foreground">{description}</p>
         </div>
 
         <Card className="overflow-hidden">

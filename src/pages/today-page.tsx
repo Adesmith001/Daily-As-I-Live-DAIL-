@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Circle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { ActivityRings } from '@/components/common/activity-rings'
 import { EmptyState } from '@/components/common/empty-state'
 import { LoadingScreen } from '@/components/common/loading-screen'
 import { MetricCard } from '@/components/common/metric-card'
@@ -103,22 +104,6 @@ export function TodayPage() {
   const weeklySummary = buildWeeklySummary(summaries)
   const streak = calculateCurrentStreak(summaries)
 
-  const activeMonthlyGoals = useMemo(
-    () =>
-      monthlyGoals.filter(
-        (goal) =>
-          goal.isActive &&
-          goal.monthKey === currentMonthKey &&
-          goal.board === goalBoardFilter,
-      ),
-    [currentMonthKey, goalBoardFilter, monthlyGoals],
-  )
-
-  const paginatedMonthlyGoals = useMemo(
-    () => paginateItems(activeMonthlyGoals, monthlyPage, MONTHLY_GOALS_PER_PAGE),
-    [activeMonthlyGoals, monthlyPage],
-  )
-
   const todayCompletedGoalIds = useMemo(
     () =>
       new Set(
@@ -128,6 +113,64 @@ export function TodayPage() {
       ),
     [monthlyLogs, today],
   )
+
+  const personalMonthGoals = useMemo(
+    () =>
+      monthlyGoals.filter(
+        (goal) =>
+          goal.isActive &&
+          goal.monthKey === currentMonthKey &&
+          goal.board === 'personal',
+      ),
+    [currentMonthKey, monthlyGoals],
+  )
+  const tewaMonthGoals = useMemo(
+    () =>
+      monthlyGoals.filter(
+        (goal) =>
+          goal.isActive &&
+          goal.monthKey === currentMonthKey &&
+          goal.board === 'tewa',
+      ),
+    [currentMonthKey, monthlyGoals],
+  )
+
+  const personalDoneToday = personalMonthGoals.filter((goal) =>
+    todayCompletedGoalIds.has(goal.id),
+  ).length
+  const tewaDoneToday = tewaMonthGoals.filter((goal) =>
+    todayCompletedGoalIds.has(goal.id),
+  ).length
+
+  const activeMonthlyGoals =
+    goalBoardFilter === 'personal' ? personalMonthGoals : tewaMonthGoals
+
+  const paginatedMonthlyGoals = useMemo(
+    () => paginateItems(activeMonthlyGoals, monthlyPage, MONTHLY_GOALS_PER_PAGE),
+    [activeMonthlyGoals, monthlyPage],
+  )
+
+  const ringData = [
+    {
+      id: 'daily-score',
+      progress: dailyScore !== null ? dailyScore / 10 : 0,
+      color: 'hsl(var(--ring-move))',
+    },
+    {
+      id: 'my-goals',
+      progress:
+        personalMonthGoals.length > 0
+          ? personalDoneToday / personalMonthGoals.length
+          : 0,
+      color: 'hsl(var(--ring-goals))',
+    },
+    {
+      id: 'tewa-goals',
+      progress:
+        tewaMonthGoals.length > 0 ? tewaDoneToday / tewaMonthGoals.length : 0,
+      color: 'hsl(var(--ring-tewa))',
+    },
+  ]
 
   async function handleSave(tracker: TrackerDocument, value: boolean | number) {
     if (!user) {
@@ -218,29 +261,71 @@ export function TodayPage() {
   }
 
   if (loading) {
-    return <LoadingScreen fullscreen={false} label="Loading your trackers..." />
+    return <LoadingScreen fullscreen={false} label="Loading your activity..." />
   }
 
   return (
     <div className="space-y-5">
-      <section className="page-header">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <p className="theme-chip inline-flex px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em]">
-              Today
-            </p>
-            <h2 className="text-[2.4rem] leading-none tracking-[-0.06em]">
-              {dailyScore !== null ? `${dailyScore}/10` : 'No score yet'}
-            </h2>
-            <p className="max-w-xs text-sm leading-6 text-muted-foreground">
-              Your day score updates as you log each tracker.
-            </p>
+      <section className="section-block relative overflow-hidden">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-6">
+            <ActivityRings rings={ringData} size={136} strokeWidth={12} />
+
+            <div className="space-y-3">
+              <div>
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Daily Score
+                </p>
+                <p
+                  className="tabular-nums text-2xl font-bold tracking-[-0.03em]"
+                  style={{ color: 'hsl(var(--ring-move))' }}
+                >
+                  {dailyScore !== null ? `${dailyScore} / 10` : '0 / 10'}
+                  <span className="ml-2 text-xs font-medium text-muted-foreground">
+                    ({entries.length}/{activeTrackers.length} logged)
+                  </span>
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  My Monthly Goals
+                </p>
+                <p
+                  className="tabular-nums text-2xl font-bold tracking-[-0.03em]"
+                  style={{ color: 'hsl(var(--ring-goals))' }}
+                >
+                  {personalDoneToday} / {personalMonthGoals.length}
+                  <span className="ml-2 text-xs font-medium text-muted-foreground">
+                    today
+                  </span>
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Tewa&apos;s Goals
+                </p>
+                <p
+                  className="tabular-nums text-2xl font-bold tracking-[-0.03em]"
+                  style={{ color: 'hsl(var(--ring-tewa))' }}
+                >
+                  {tewaDoneToday} / {tewaMonthGoals.length}
+                  <span className="ml-2 text-xs font-medium text-muted-foreground">
+                    today
+                  </span>
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="theme-soft-panel px-4 py-3">
+          <div className="theme-soft-panel self-start px-4 py-3 sm:self-center">
             <p className="section-kicker">Focus day</p>
-            <p className="mt-2 text-lg font-semibold tracking-[-0.03em]">
+            <p className="mt-1.5 text-lg font-bold tracking-[-0.02em]">
               {formatFriendlyDay(today)}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Close all three rings daily
             </p>
           </div>
         </div>
@@ -248,11 +333,13 @@ export function TodayPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
+          accentColor="hsl(var(--ring-move))"
           helper="Consecutive days with at least one entry logged."
           label="Current streak"
           value={`${streak} day${streak === 1 ? '' : 's'}`}
         />
         <MetricCard
+          accentColor="hsl(var(--ring-goals))"
           helper="Average score across the last 7 logged days."
           label="Weekly average"
           value={
@@ -262,19 +349,19 @@ export function TodayPage() {
           }
         />
         <MetricCard
+          accentColor="hsl(var(--ring-tewa))"
           helper={`${weeklySummary.completionRate}% tracker completion over the last week.`}
           label="This week"
           value={`${weeklySummary.daysLogged} days`}
         />
       </div>
 
-      <section className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+      <section className="flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.08] pb-3">
         <div>
           <p className="section-kicker">Daily goals</p>
-          <h3 className="mt-1 text-2xl tracking-[-0.04em]">Today&apos;s list</h3>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Tap through your daily check-ins cleanly without clutter.
-          </p>
+          <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">
+            Today&apos;s check-ins
+          </h2>
         </div>
         <Badge variant="outline">{activeTrackers.length} active</Badge>
       </section>
@@ -309,22 +396,22 @@ export function TodayPage() {
       )}
 
       <section className="space-y-3 pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
           <div>
             <p className="section-kicker">Monthly goals check-in</p>
-            <h3 className="mt-1 text-xl font-semibold tracking-[-0.02em]">
+            <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">
               Daily check-in for monthly goals
-            </h3>
+            </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-full bg-muted p-1">
+            <div className="inline-flex rounded-full border border-white/[0.08] bg-white/[0.05] p-1">
               <button
                 className={cn(
-                  'rounded-full px-3 py-1 text-xs font-medium transition',
+                  'rounded-full px-3 py-1 text-xs font-semibold transition',
                   goalBoardFilter === 'personal'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
                 type="button"
                 onClick={() => {
@@ -336,10 +423,10 @@ export function TodayPage() {
               </button>
               <button
                 className={cn(
-                  'rounded-full px-3 py-1 text-xs font-medium transition',
+                  'rounded-full px-3 py-1 text-xs font-semibold transition',
                   goalBoardFilter === 'tewa'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
                 type="button"
                 onClick={() => {
@@ -365,8 +452,8 @@ export function TodayPage() {
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-xs text-muted-foreground">
                 {goalBoardFilter === 'tewa'
-                  ? "No goals on Tewa's monthly board yet. Load Teniola / Tewa's template or add goals in Monthly Goals."
-                  : "No personal monthly goals yet. Load Tolu's or Teniola's December template in Monthly Goals."}
+                  ? "No goals on Tewa's monthly board yet. Load Teniola / Tewa's template or add goals in Goals."
+                  : "No personal monthly goals yet. Load Tolu's or Teniola's December template in Goals."}
               </p>
               <Button asChild size="sm">
                 <Link to="/goals">Open Monthly Goals</Link>
@@ -391,10 +478,10 @@ export function TodayPage() {
                     </div>
                     <button
                       className={cn(
-                        'flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition',
+                        'flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95',
                         done
                           ? 'tracker-action-active border-transparent'
-                          : 'tracker-action-idle text-foreground hover:bg-muted',
+                          : 'tracker-action-idle text-foreground',
                       )}
                       disabled={saving}
                       type="button"

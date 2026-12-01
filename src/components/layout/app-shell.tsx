@@ -1,5 +1,5 @@
 import {
-  ChartNoAxesColumn,
+  CalendarDays,
   ChevronDown,
   ListTodo,
   LogOut,
@@ -26,32 +26,37 @@ import { signOutUser } from '@/services/auth-service'
 import { cn } from '@/lib/utils'
 
 const navigationItems = [
-  { to: '/today', label: 'Today', icon: SunMedium },
-  { to: '/goals', label: 'Monthly Goals', icon: Target },
+  { to: '/today', label: 'Summary', icon: SunMedium },
+  { to: '/goals', label: 'Goals', icon: Target },
   { to: '/trackers', label: 'Trackers', icon: ListTodo },
-  { to: '/history', label: 'History', icon: ChartNoAxesColumn },
+  { to: '/history', label: 'History', icon: CalendarDays },
 ]
 
-const pageTitles: Record<string, { title: string; description: string }> = {
+const pageTitles: Record<string, { kicker: string; title: string; description: string }> = {
   '/today': {
-    title: 'Today',
-    description: 'Track the rhythm of today with one-hand friendly logging.',
+    kicker: 'Summary',
+    title: 'Activity',
+    description: 'Close your daily goals, check off monthly targets, and keep your streak alive.',
   },
   '/goals': {
-    title: 'Monthly Goals',
-    description: 'Track December & monthly goals daily, manage Tewa’s goals, and keep each other accountable.',
+    kicker: 'Monthly Goals',
+    title: 'Goals & Accountability',
+    description: 'Track December goals daily, update Tewa’s board, and check partner progress.',
   },
   '/trackers': {
-    title: 'Trackers',
-    description: 'Shape the habits and signals you want DAIL to follow.',
+    kicker: 'Habit Studio',
+    title: 'Daily Trackers',
+    description: 'Customize the daily signals and sections that power your rings.',
   },
   '/history': {
+    kicker: 'Trends & Calendar',
     title: 'History',
-    description: 'Explore your calendar chart, tap any day to inspect it, and track trends.',
+    description: 'Tap any day ring on the calendar to inspect your activity.',
   },
   '/settings': {
+    kicker: 'Preferences',
     title: 'Settings',
-    description: 'Tune your theme and account details.',
+    description: 'Choose your accent atmosphere and manage your profile.',
   },
 }
 
@@ -73,8 +78,9 @@ export function AppShell() {
 
   const pageMeta = pathname.startsWith('/history/')
     ? {
-        title: 'Daily detail',
-        description: 'Review every logged value for a specific day.',
+        kicker: 'Daily breakdown',
+        title: 'Day Summary',
+        description: 'Review every logged daily goal and monthly check-in.',
       }
     : pageTitles[pathname] ?? pageTitles['/today']
 
@@ -100,52 +106,59 @@ export function AppShell() {
         <aside className="shell-sidebar">
           <div className="space-y-8">
             <LogoMark />
-            <nav className="space-y-2">
+            <nav className="space-y-1.5">
               {navigationItems.map((item) => (
                 <NavLink key={item.to} to={item.to} className="block">
                   {({ isActive }) => (
                     <div
                       className={cn(
-                        'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-muted-foreground transition hover:bg-muted/70 hover:text-foreground',
-                        isActive && 'text-foreground',
+                        'flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-muted-foreground transition active:scale-[0.98]',
+                        isActive
+                          ? 'bg-white/[0.09] text-foreground shadow-inner'
+                          : 'hover:bg-white/[0.05] hover:text-foreground',
                       )}
                     >
-                      <item.icon className="size-4" />
-                      <span className="flex flex-1 items-center justify-between gap-3">
-                        <span>{item.label}</span>
-                        <span
-                          className={cn(
-                            'size-1.5 rounded-full transition',
-                            isActive ? 'bg-foreground' : 'bg-transparent',
-                          )}
-                        />
+                      <span
+                        className={cn(
+                          'flex size-8 items-center justify-center rounded-xl transition',
+                          isActive
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-white/[0.05] text-muted-foreground',
+                        )}
+                      >
+                        <item.icon className="size-4" />
                       </span>
+                      <span className="flex-1">{item.label}</span>
                     </div>
                   )}
                 </NavLink>
               ))}
             </nav>
           </div>
+
+          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3.5">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              DAIL Accountability
+            </p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Close today&apos;s rings and stay consistent all month.
+            </p>
+          </div>
         </aside>
 
         <div className="shell-main">
-          <header className="space-y-5 border-b border-border pb-5">
-            <div className="flex items-start justify-between gap-4 lg:justify-end">
+          <header className="space-y-4 border-b border-white/[0.08] pb-5">
+            <div className="flex items-center justify-between gap-4 lg:justify-end">
               <LogoMark className="lg:hidden" />
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     aria-label="Open account menu"
-                    className="flex items-center gap-3 rounded-full border border-border bg-card px-2.5 py-1.5 text-left transition hover:border-foreground/15 hover:bg-muted/70"
+                    className="flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-white/[0.05] px-2.5 py-1.5 text-left transition hover:bg-white/[0.09]"
                     type="button"
                   >
-                    <span className="flex min-w-0 flex-col text-right">
-                      <span className="max-w-32 truncate text-sm font-semibold text-foreground">
-                        {displayName}
-                      </span>
-                    </span>
-                    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted text-sm font-semibold text-foreground">
+                    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-primary/20 text-xs font-bold text-foreground">
                       {profilePhotoUrl ? (
                         <img
                           alt={displayName}
@@ -157,7 +170,10 @@ export function AppShell() {
                         userInitials
                       )}
                     </span>
-                    <ChevronDown className="size-4 text-muted-foreground" />
+                    <span className="hidden max-w-32 truncate text-xs font-semibold text-foreground sm:inline">
+                      {displayName}
+                    </span>
+                    <ChevronDown className="size-3.5 text-muted-foreground" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
@@ -184,18 +200,16 @@ export function AppShell() {
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <p className="section-kicker">
-                  {pathname === '/today' ? 'Daily focus' : pageMeta.title}
-                </p>
-                <h1 className="mt-2 text-[2.3rem] leading-none sm:text-[2.7rem]">
-                  {pathname === '/today' ? 'You are doing great!' : pageMeta.title}
+                <p className="section-kicker text-primary">{pageMeta.kicker}</p>
+                <h1 className="mt-1 text-3xl font-bold tracking-[-0.04em] sm:text-4xl">
+                  {pageMeta.title}
                 </h1>
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+                <p className="mt-1.5 max-w-xl text-xs leading-5 text-muted-foreground sm:text-sm">
                   {pageMeta.description}
                 </p>
               </div>
               {showWeekStrip ? (
-                <div className="lg:w-[28rem]">
+                <div className="lg:w-[26rem]">
                   <WeekStrip />
                 </div>
               ) : null}
@@ -204,31 +218,27 @@ export function AppShell() {
 
           <FirebaseBanner />
 
-          <main className="flex-1 space-y-6 pb-6">
+          <main className="flex-1 space-y-5 pb-6">
             <Outlet />
           </main>
         </div>
       </div>
 
-      <nav className="frosted-strip fixed inset-x-4 bottom-0 z-40 px-3 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
-        <div className="mx-auto grid max-w-2xl grid-cols-4 gap-2">
+      <nav className="frosted-strip fixed inset-x-3 bottom-3 z-40 px-2 py-2 lg:hidden">
+        <div className="mx-auto grid max-w-xl grid-cols-4 gap-1">
           {navigationItems.map((item) => (
             <NavLink key={item.to} to={item.to} className="block">
               {({ isActive }) => (
                 <div
                   className={cn(
-                    'flex min-h-14 flex-col items-center justify-center rounded-xl text-[0.7rem] font-medium text-muted-foreground transition hover:text-foreground',
-                    isActive && 'text-foreground',
+                    'flex min-h-12 flex-col items-center justify-center rounded-2xl text-[0.68rem] font-semibold transition active:scale-95',
+                    isActive
+                      ? 'bg-white/[0.1] text-primary'
+                      : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <item.icon className="size-4" />
                   <span className="mt-1">{item.label}</span>
-                  <span
-                    className={cn(
-                      'mt-1 h-1 w-6 rounded-full transition',
-                      isActive ? 'bg-foreground' : 'bg-transparent',
-                    )}
-                  />
                 </div>
               )}
             </NavLink>

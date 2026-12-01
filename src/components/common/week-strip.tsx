@@ -7,7 +7,7 @@ export function WeekStrip() {
 
   return (
     <div className="theme-week-strip">
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1">
         {days.map((day) => {
           const isToday = day.key === today
 
@@ -15,19 +15,19 @@ export function WeekStrip() {
             <div
               key={day.key}
               className={cn(
-                'flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-center transition',
-                isToday && 'theme-week-active',
+                'flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center transition',
+                isToday ? 'theme-week-active' : 'hover:bg-white/[0.04]',
               )}
             >
               <span
                 className={cn(
-                  'text-[0.62rem] font-medium uppercase tracking-[0.16em]',
-                  isToday ? 'text-background/70' : 'text-muted-foreground',
+                  'text-[0.6rem] font-semibold uppercase tracking-[0.14em]',
+                  isToday ? 'text-primary-foreground/80' : 'text-muted-foreground',
                 )}
               >
-                {day.weekday.slice(0, 3)}
+                {day.weekday.slice(0, 1)}
               </span>
-              <span className="text-sm font-semibold">{day.dayNumber}</span>
+              <span className="tabular-nums text-xs font-bold">{day.dayNumber}</span>
             </div>
           )
         })}

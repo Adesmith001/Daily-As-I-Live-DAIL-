@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
+import { MiniActivityRing } from '@/components/common/activity-rings'
 import { Button } from '@/components/ui/button'
 import {
   formatMonthLabel,
@@ -11,25 +12,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { DailySummary } from '@/types/models'
 
-const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
-function getIntensityClass(score: number | null, monthlyHits: number) {
-  if (score !== null) {
-    if (score >= 8) {
-      return 'bg-primary text-primary-foreground border-primary'
-    }
-    if (score >= 5) {
-      return 'bg-primary/25 text-foreground border-primary/35'
-    }
-    return 'bg-primary/12 text-foreground border-primary/20'
-  }
-
-  if (monthlyHits > 0) {
-    return 'bg-accent text-accent-foreground border-primary/25'
-  }
-
-  return 'bg-card text-foreground border-border hover:bg-muted/60'
-}
+const WEEKDAY_HEADERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 export function HistoryCalendarChart({
   monthKey,
@@ -54,8 +37,10 @@ export function HistoryCalendarChart({
     <section className="section-block space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="section-kicker">Calendar chart</p>
-          <h3 className="mt-1 text-2xl">{formatMonthLabel(monthKey)}</h3>
+          <p className="section-kicker">Activity calendar</p>
+          <h3 className="mt-1 text-xl font-bold tracking-[-0.02em]">
+            {formatMonthLabel(monthKey)}
+          </h3>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -94,9 +79,9 @@ export function HistoryCalendarChart({
       </div>
 
       <div className="grid grid-cols-7 gap-1.5 text-center">
-        {WEEKDAY_HEADERS.map((day) => (
+        {WEEKDAY_HEADERS.map((day, idx) => (
           <div
-            key={day}
+            key={`${day}-${idx}`}
             className="py-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
           >
             {day}
@@ -105,7 +90,7 @@ export function HistoryCalendarChart({
 
         {cells.map((cell, index) => {
           if (!cell.dateKey || cell.dayNumber === null) {
-            return <div key={`empty-${index}`} className="aspect-square rounded-xl" />
+            return <div key={`empty-${index}`} className="aspect-square rounded-2xl" />
           }
 
           const summary = summariesByDate.get(cell.dateKey)
@@ -113,7 +98,8 @@ export function HistoryCalendarChart({
           const score = summary?.score ?? null
           const isSelected = cell.dateKey === selectedDate
           const isToday = cell.dateKey === today
-          const hasAnyActivity = score !== null || monthlyHits > 0
+          const outerProgress = score !== null ? score / 10 : 0
+          const innerProgress = monthlyHits > 0 ? Math.min(1, monthlyHits / 5) : 0
 
           return (
             <button
@@ -121,77 +107,62 @@ export function HistoryCalendarChart({
               type="button"
               aria-label={`Inspect ${cell.dateKey}`}
               className={cn(
-                'relative flex aspect-square flex-col items-center justify-between rounded-xl border p-1.5 text-left transition sm:p-2',
-                getIntensityClass(score, monthlyHits),
-                isSelected && 'ring-2 ring-foreground ring-offset-2 ring-offset-background',
+                'flex aspect-square flex-col items-center justify-between rounded-2xl border border-white/[0.06] bg-white/[0.03] p-1.5 transition hover:border-white/[0.14] hover:bg-white/[0.07] active:scale-95 sm:p-2',
+                isToday && 'border-primary/40 bg-primary/10',
+                isSelected && 'border-primary bg-white/[0.1] ring-2 ring-primary/60',
               )}
               onClick={() => onSelectDate(cell.dateKey!)}
             >
               <div className="flex w-full items-center justify-between">
-                <span className="text-xs font-semibold leading-none">
+                <span
+                  className={cn(
+                    'tabular-nums text-[0.7rem] font-bold leading-none',
+                    isToday ? 'text-primary' : 'text-foreground/90',
+                  )}
+                >
                   {cell.dayNumber}
                 </span>
-                {isToday ? (
-                  <span
-                    title="Today"
-                    className={cn(
-                      'size-1.5 rounded-full',
-                      score !== null && score >= 8
-                        ? 'bg-primary-foreground'
-                        : 'bg-foreground',
-                    )}
-                  />
-                ) : null}
-              </div>
-
-              <div className="w-full text-center">
                 {score !== null ? (
-                  <span className="block text-[0.68rem] font-bold leading-none">
+                  <span className="tabular-nums hidden text-[0.6rem] font-semibold text-muted-foreground sm:inline">
                     {score}
                   </span>
-                ) : monthlyHits > 0 ? (
-                  <span className="block text-[0.65rem] font-semibold leading-none">
-                    {monthlyHits}g
-                  </span>
-                ) : (
-                  <span className="block text-[0.65rem] opacity-40">-</span>
-                )}
-              </div>
-
-              <div className="h-1 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                {hasAnyActivity ? (
-                  <div
-                    className={cn(
-                      'h-full rounded-full',
-                      score !== null && score >= 8
-                        ? 'bg-primary-foreground/85'
-                        : 'bg-primary',
-                    )}
-                    style={{
-                      width: `${score !== null ? Math.round((score / 10) * 100) : 60}%`,
-                    }}
-                  />
                 ) : null}
               </div>
+
+              <MiniActivityRing
+                innerProgress={innerProgress}
+                outerProgress={outerProgress}
+                size={26}
+              />
+
+              <span className="tabular-nums text-[0.58rem] font-medium leading-none text-muted-foreground">
+                {score !== null
+                  ? `${score}/10`
+                  : monthlyHits > 0
+                    ? `${monthlyHits} goal${monthlyHits === 1 ? '' : 's'}`
+                    : '—'}
+              </span>
             </button>
           )
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-        <span>Tap any day on the calendar to view its history.</span>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1">
-            <span className="size-2.5 rounded-sm border border-border bg-card" />
-            None
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs text-muted-foreground">
+        <span>Tap any ring to inspect that day&apos;s activity.</span>
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: 'hsl(var(--ring-move))' }}
+            />
+            Daily score
           </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="size-2.5 rounded-sm bg-primary/25" />
-            5-7.9
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="size-2.5 rounded-sm bg-primary" />
-            8-10
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: 'hsl(var(--ring-goals))' }}
+            />
+            Monthly goals
           </span>
         </div>
       </div>

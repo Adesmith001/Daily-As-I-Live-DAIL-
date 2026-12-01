@@ -352,16 +352,19 @@ export function MonthlyGoalsPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <MetricCard
+          accentColor="hsl(var(--ring-goals))"
           helper="Your active monthly goals checked off today."
           label="My goals today"
           value={`${personalDoneToday}/${personalGoals.filter((g) => g.isActive).length}`}
         />
         <MetricCard
+          accentColor="hsl(var(--ring-tewa))"
           helper="Tewa's monthly goals checked off today."
           label="Tewa's goals today"
           value={`${tewaDoneToday}/${tewaGoals.filter((g) => g.isActive).length}`}
         />
         <MetricCard
+          accentColor="hsl(var(--ring-move))"
           helper="Shared boards visible for mutual accountability."
           label="Accountability"
           value={`${publicBoards.length} board${publicBoards.length === 1 ? '' : 's'}`}

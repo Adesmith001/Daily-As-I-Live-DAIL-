@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CheckCircle2, Circle, Users } from 'lucide-react'
 
+import { ActivityRings } from '@/components/common/activity-rings'
 import { EmptyState } from '@/components/common/empty-state'
 import { PaginationControls } from '@/components/common/pagination-controls'
 import { Badge } from '@/components/ui/badge'
@@ -97,13 +98,31 @@ export function AccountabilityView({
                     </p>
                   </div>
 
-                  <div className="text-right">
-                    <p className="text-lg font-semibold text-foreground">
-                      {completedToday}/{board.totalGoals}
-                    </p>
-                    <p className="text-[0.68rem] uppercase tracking-[0.14em] text-muted-foreground">
-                      Today
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <ActivityRings
+                      gap={2}
+                      rings={[
+                        {
+                          id: 'today',
+                          progress:
+                            board.totalGoals > 0 ? completedToday / board.totalGoals : 0,
+                          color:
+                            board.board === 'tewa'
+                              ? 'hsl(var(--ring-tewa))'
+                              : 'hsl(var(--ring-goals))',
+                        },
+                      ]}
+                      size={44}
+                      strokeWidth={5}
+                    />
+                    <div className="text-right">
+                      <p className="tabular-nums text-lg font-bold text-foreground">
+                        {completedToday}/{board.totalGoals}
+                      </p>
+                      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        Today
+                      </p>
+                    </div>
                   </div>
                 </div>
 

@@ -24,15 +24,15 @@ export function HistoryChart({
     <section className="section-block">
       <div className="mb-4 flex items-end justify-between gap-2">
         <div>
-          <p className="section-kicker">Chart</p>
-          <h3 className="mt-1 text-2xl">{title}</h3>
+          <p className="section-kicker">Trends</p>
+          <h3 className="mt-1 text-xl font-bold tracking-[-0.02em]">{title}</h3>
         </div>
         <span className="text-xs text-muted-foreground">0 – 10 scale</span>
       </div>
       <div className="h-60">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
-            <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+            <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis
               dataKey="label"
               axisLine={false}
@@ -47,25 +47,26 @@ export function HistoryChart({
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
             />
             <Tooltip
-              cursor={{ fill: 'hsl(var(--muted) / 0.5)' }}
+              cursor={{ fill: 'rgba(255,255,255,0.04)' }}
               contentStyle={{
                 borderRadius: 14,
-                border: '1px solid hsl(var(--border))',
+                border: '1px solid rgba(255,255,255,0.12)',
                 background: 'hsl(var(--card))',
-                boxShadow: '0 16px 24px -22px hsl(var(--shadow) / 0.26)',
+                color: 'hsl(var(--foreground))',
+                boxShadow: '0 16px 32px -12px rgba(0,0,0,0.8)',
               }}
             />
-            <Bar dataKey="score" radius={[6, 6, 0, 0]} maxBarSize={24}>
+            <Bar dataKey="score" radius={[8, 8, 2, 2]} maxBarSize={22}>
               {data.map((entry) => (
                 <Cell
                   key={entry.date}
                   cursor={onSelectDate ? 'pointer' : 'default'}
                   fill={
                     entry.date === selectedDate
-                      ? 'hsl(var(--foreground))'
-                      : 'hsl(var(--primary))'
+                      ? 'hsl(var(--ring-goals))'
+                      : 'hsl(var(--ring-move))'
                   }
-                  fillOpacity={entry.score === null ? 0.15 : 0.9}
+                  fillOpacity={entry.score === null ? 0.12 : 0.92}
                   onClick={() => onSelectDate?.(entry.date)}
                 />
               ))}

@@ -34,16 +34,16 @@ export function DailyTrackerCard({
     accentClasses[tracker.displayOrder % accentClasses.length] ?? accentClasses[0]
 
   return (
-    <Card className="relative overflow-hidden rounded-[1.6rem]">
-      <div className={cn('absolute bottom-4 left-0 top-4 w-1.5 rounded-full', accentClass)} />
-      <CardContent className="space-y-3.5 p-4 pl-6">
+    <Card className="relative overflow-hidden rounded-[1.35rem] transition hover:border-white/[0.14]">
+      <div className={cn('absolute bottom-4 left-0 top-4 w-1 rounded-full', accentClass)} />
+      <CardContent className="space-y-3.5 p-4 pl-5">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="break-words text-[0.95rem] font-semibold leading-snug tracking-[-0.015em]">
                 {tracker.name}
               </h3>
-              <Badge variant="secondary" className="text-[0.68rem]">
+              <Badge variant="secondary" className="text-[0.62rem]">
                 {tracker.type}
               </Badge>
             </div>
@@ -62,7 +62,7 @@ export function DailyTrackerCard({
               disabled={isSaving}
               onClick={() => void onClear()}
             >
-              <RotateCcw className="size-4" />
+              <RotateCcw className="size-3.5" />
             </Button>
           ) : null}
         </div>
@@ -71,7 +71,7 @@ export function DailyTrackerCard({
           <div className="grid grid-cols-2 gap-2.5">
             <button
               className={cn(
-                'flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition',
+                'flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition active:scale-[0.98]',
                 entry?.checkboxValue === true
                   ? 'tracker-action-active border-transparent'
                   : 'tracker-action-idle text-foreground',
@@ -84,9 +84,9 @@ export function DailyTrackerCard({
             </button>
             <button
               className={cn(
-                'flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition',
+                'flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition active:scale-[0.98]',
                 entry?.checkboxValue === false
-                  ? 'tracker-action-dark border-transparent'
+                  ? 'tracker-action-dark'
                   : 'tracker-action-idle text-foreground',
               )}
               disabled={isSaving}
@@ -97,12 +97,12 @@ export function DailyTrackerCard({
             </button>
           </div>
         ) : (
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
             {Array.from({ length: 11 }, (_, index) => (
               <button
                 key={index}
                 className={cn(
-                  'flex size-10 shrink-0 items-center justify-center rounded-lg border text-sm font-semibold transition',
+                  'tabular-nums flex size-9 shrink-0 items-center justify-center rounded-xl border text-xs font-bold transition active:scale-95',
                   entry?.rangeValue === index
                     ? 'tracker-scale-active border-transparent'
                     : 'tracker-scale-idle text-foreground',
@@ -117,14 +117,14 @@ export function DailyTrackerCard({
         )}
 
         {isSaving ? (
-          <p className="text-xs text-muted-foreground">Saving...</p>
+          <p className="text-[0.7rem] text-muted-foreground">Saving...</p>
         ) : hasValue ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[0.7rem] text-muted-foreground">
             Logged for today. Tap again any time to revise.
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">
-            No entry yet for today.
+          <p className="text-[0.7rem] text-muted-foreground">
+            Tap to log today.
           </p>
         )}
       </CardContent>
