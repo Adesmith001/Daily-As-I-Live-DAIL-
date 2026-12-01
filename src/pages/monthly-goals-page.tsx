@@ -17,7 +17,7 @@ import {
   shiftMonthKey,
 } from '@/lib/date'
 import type { MonthlyGoalTemplate } from '@/lib/monthly-goal-templates'
-import { getAccountabilityBoards } from '@/lib/monthly-goal-progress'
+import { getAccountabilityBoards, getOwnedGoalBoard } from '@/lib/monthly-goal-progress'
 import {
   copyGoalsFromMonth,
   createMonthlyGoal,
@@ -38,10 +38,12 @@ import type {
   MonthlyGoalLogDocument,
 } from '@/types/models'
 
-type GoalsTab = 'personal' | 'tewa' | 'accountability'
+type GoalsTab = 'personal' | 'accountability'
 
 export function MonthlyGoalsPage() {
   const { user, profile } = useAuth()
+  const displayName = profile?.displayName || user?.displayName || 'DAIL member'
+  const ownBoard = getOwnedGoalBoard(displayName)
   const [monthKey, setMonthKey] = useState(getCurrentMonthKey)
   const [activeTab, setActiveTab] = useState<GoalsTab>('personal')
   const [goals, setGoals] = useState<MonthlyGoalDocument[]>([])
@@ -91,8 +93,6 @@ export function MonthlyGoalsPage() {
     return subscribeToMonthlyAccountability(monthKey, setPublicBoards)
   }, [monthKey, user])
 
-  const displayName = profile?.displayName || user?.displayName || 'DAIL member'
-
   // Share each account's own goals; partner copies are not separate people.
   useEffect(() => {
     if (!user || !goalsLoaded || !logsLoaded) {
@@ -103,13 +103,13 @@ export function MonthlyGoalsPage() {
       userId: user.uid,
       displayName,
       monthKey,
-      board: 'personal',
+      board: ownBoard,
       goals,
       logs,
     }).catch((error) => {
       console.error('Could not sync accountability snapshot', error)
     })
-  }, [displayName, goals, goalsLoaded, logs, logsLoaded, monthKey, user])
+  }, [displayName, goals, goalsLoaded, logs, logsLoaded, monthKey, ownBoard, user])
 
   const accountabilityBoards = useMemo(
     () => getAccountabilityBoards(publicBoards, user?.uid),
@@ -119,28 +119,17 @@ export function MonthlyGoalsPage() {
   const personalGoals = useMemo(
     () =>
       goals.filter(
-        (goal) => goal.board === 'personal' && goal.monthKey === monthKey,
+        (goal) => goal.board === ownBoard && goal.monthKey === monthKey,
       ),
-    [goals, monthKey],
+    [goals, monthKey, ownBoard],
   )
-  const tewaGoals = useMemo(
-    () =>
-      goals.filter((goal) => goal.board === 'tewa' && goal.monthKey === monthKey),
-    [goals, monthKey],
-  )
-
   const personalLogs = useMemo(
     () =>
       logs.filter(
-        (log) => log.board === 'personal' && log.monthKey === monthKey,
+        (log) => log.board === ownBoard && log.monthKey === monthKey,
       ),
-    [logs, monthKey],
+    [logs, monthKey, ownBoard],
   )
-  const tewaLogs = useMemo(
-    () => logs.filter((log) => log.board === 'tewa' && log.monthKey === monthKey),
-    [logs, monthKey],
-  )
-
   const today = getTodayKey()
   const personalDoneToday = useMemo(() => {
     const doneIds = new Set(
@@ -150,15 +139,6 @@ export function MonthlyGoalsPage() {
     )
     return personalGoals.filter((goal) => goal.isActive && doneIds.has(goal.id)).length
   }, [personalGoals, personalLogs, today])
-
-  const tewaDoneToday = useMemo(() => {
-    const doneIds = new Set(
-      tewaLogs
-        .filter((log) => log.entryDate === today && log.completed)
-        .map((log) => log.goalId),
-    )
-    return tewaGoals.filter((goal) => goal.isActive && doneIds.has(goal.id)).length
-  }, [tewaGoals, tewaLogs, today])
 
   const loading = !goalsLoaded || !logsLoaded
 
@@ -348,18 +328,12 @@ export function MonthlyGoalsPage() {
         </div>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <MetricCard
           accentColor="hsl(var(--ring-goals))"
           helper="Your active monthly goals checked off today."
           label="My goals today"
           value={`${personalDoneToday}/${personalGoals.filter((g) => g.isActive).length}`}
-        />
-        <MetricCard
-          accentColor="hsl(var(--ring-tewa))"
-          helper="Teniola's monthly goals checked off today."
-          label="Teniola's goals today"
-          value={`${tewaDoneToday}/${tewaGoals.filter((g) => g.isActive).length}`}
         />
         <MetricCard
           accentColor="hsl(var(--ring-move))"
@@ -370,61 +344,33 @@ export function MonthlyGoalsPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as GoalsTab)}>
-        <TabsList>
+        <TabsList className="grid-cols-2">
           <TabsTrigger value="personal">My Goals</TabsTrigger>
-          <TabsTrigger value="tewa">Teniola&apos;s Goals</TabsTrigger>
           <TabsTrigger value="accountability">Accountability</TabsTrigger>
         </TabsList>
 
         <TabsContent value="personal">
           <MonthlyGoalBoardView
             allGoals={goals}
-            board="personal"
+            board={ownBoard}
             goals={personalGoals}
             logs={personalLogs}
             monthKey={monthKey}
             savingGoalIds={savingGoalIds}
             onAddGoal={() => {
-              setDialogBoard('personal')
+              setDialogBoard(ownBoard)
               setEditingGoal(null)
               setDialogOpen(true)
             }}
-            onCopyPreviousMonth={() => handleCopyPreviousMonth('personal')}
+            onCopyPreviousMonth={() => handleCopyPreviousMonth(ownBoard)}
             onDeleteGoal={handleDeleteGoal}
             onEditGoal={(goal) => {
-              setDialogBoard('personal')
+              setDialogBoard(ownBoard)
               setEditingGoal(goal)
               setDialogOpen(true)
             }}
             onImportTemplate={(template) =>
-              handleImportTemplate('personal', template)
-            }
-            onToggleLog={handleToggleLog}
-          />
-        </TabsContent>
-
-        <TabsContent value="tewa">
-          <MonthlyGoalBoardView
-            allGoals={goals}
-            board="tewa"
-            goals={tewaGoals}
-            logs={tewaLogs}
-            monthKey={monthKey}
-            savingGoalIds={savingGoalIds}
-            onAddGoal={() => {
-              setDialogBoard('tewa')
-              setEditingGoal(null)
-              setDialogOpen(true)
-            }}
-            onCopyPreviousMonth={() => handleCopyPreviousMonth('tewa')}
-            onDeleteGoal={handleDeleteGoal}
-            onEditGoal={(goal) => {
-              setDialogBoard('tewa')
-              setEditingGoal(goal)
-              setDialogOpen(true)
-            }}
-            onImportTemplate={(template) =>
-              handleImportTemplate('tewa', template)
+              handleImportTemplate(ownBoard, template)
             }
             onToggleLog={handleToggleLog}
           />

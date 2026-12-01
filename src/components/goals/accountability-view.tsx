@@ -58,7 +58,7 @@ export function AccountabilityView({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {boards.map((board) => {
-          const isSelf = board.userId === currentUserId && board.board === 'personal'
+          const isSelf = board.userId === currentUserId
           const completedToday = board.goals.filter((goal) =>
             goal.completedDates.includes(today),
           ).length

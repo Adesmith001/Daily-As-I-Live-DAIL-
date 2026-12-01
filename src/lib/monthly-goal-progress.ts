@@ -4,18 +4,35 @@ import type {
   MonthlyAccountabilityGoalSummary,
   MonthlyGoalDocument,
   MonthlyGoalLogDocument,
+  MonthlyGoalBoard,
 } from '@/types/models'
+
+function normalizeName(name: string) {
+  return name.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+// Keep the existing Firestore board keys so goals and check-ins retain their IDs.
+export function getOwnedGoalBoard(displayName: string): MonthlyGoalBoard {
+  return normalizeName(displayName) === 'oyetola teniola' ? 'tewa' : 'personal'
+}
 
 export function getAccountabilityBoards(
   boards: MonthlyAccountabilityPublicDocument[],
   currentUserId?: string,
 ) {
-  const partners = ['somade toluwani', 'oyetola teniola']
-  return boards
-    .filter((board) =>
-      board.board === 'personal' &&
-      partners.includes(board.displayName.trim().toLowerCase().replace(/\s+/g, ' ')),
-    )
+  const partners = ['Somade Toluwani', 'Oyetola Teniola']
+  return partners
+    .flatMap((displayName) => {
+      // Old partner snapshots were labelled Tewa. Resolve their actual owner
+      // using that account's named snapshot, never another account's copy.
+      const identity = boards.find((board) =>
+        normalizeName(board.displayName) === normalizeName(displayName),
+      )
+      const owned = identity && boards.find((board) =>
+        board.userId === identity.userId && board.board === getOwnedGoalBoard(displayName),
+      )
+      return owned ? [{ ...owned, displayName }] : []
+    })
     .sort((left, right) =>
       Number(right.userId === currentUserId) - Number(left.userId === currentUserId) ||
       left.displayName.localeCompare(right.displayName),

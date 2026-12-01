@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useAuth } from '@/contexts/auth-context'
 import { formatFriendlyDay, getCurrentMonthKey, getTodayKey } from '@/lib/date'
-import { paginateItems } from '@/lib/monthly-goal-progress'
+import { paginateItems, getOwnedGoalBoard } from '@/lib/monthly-goal-progress'
 import {
   buildDailySummaries,
   buildWeeklySummary,
@@ -37,7 +37,6 @@ import { subscribeToTrackers } from '@/services/tracker-service'
 import { cn } from '@/lib/utils'
 import type {
   DailyEntryDocument,
-  MonthlyGoalBoard,
   MonthlyGoalDocument,
   MonthlyGoalLogDocument,
   TrackerDocument,
@@ -48,6 +47,8 @@ const MONTHLY_GOALS_PER_PAGE = 6
 
 export function TodayPage() {
   const { user, profile } = useAuth()
+  const displayName = profile?.displayName || user?.displayName || 'DAIL member'
+  const ownBoard = getOwnedGoalBoard(displayName)
   const [trackers, setTrackers] = useState<TrackerDocument[]>([])
   const [entries, setEntries] = useState<DailyEntryDocument[]>([])
   const [historyEntries, setHistoryEntries] = useState<DailyEntryDocument[]>([])
@@ -58,7 +59,6 @@ export function TodayPage() {
   const [savingGoalIds, setSavingGoalIds] = useState<string[]>([])
   const [trackerPage, setTrackerPage] = useState(1)
   const [monthlyPage, setMonthlyPage] = useState(1)
-  const [goalBoardFilter, setGoalBoardFilter] = useState<MonthlyGoalBoard>('personal')
 
   const today = getTodayKey()
   const currentMonthKey = getCurrentMonthKey()
@@ -120,30 +120,14 @@ export function TodayPage() {
         (goal) =>
           goal.isActive &&
           goal.monthKey === currentMonthKey &&
-          goal.board === 'personal',
+          goal.board === ownBoard,
       ),
-    [currentMonthKey, monthlyGoals],
+    [currentMonthKey, monthlyGoals, ownBoard],
   )
-  const tewaMonthGoals = useMemo(
-    () =>
-      monthlyGoals.filter(
-        (goal) =>
-          goal.isActive &&
-          goal.monthKey === currentMonthKey &&
-          goal.board === 'tewa',
-      ),
-    [currentMonthKey, monthlyGoals],
-  )
-
   const personalDoneToday = personalMonthGoals.filter((goal) =>
     todayCompletedGoalIds.has(goal.id),
   ).length
-  const tewaDoneToday = tewaMonthGoals.filter((goal) =>
-    todayCompletedGoalIds.has(goal.id),
-  ).length
-
-  const activeMonthlyGoals =
-    goalBoardFilter === 'personal' ? personalMonthGoals : tewaMonthGoals
+  const activeMonthlyGoals = personalMonthGoals
 
   const paginatedMonthlyGoals = useMemo(
     () => paginateItems(activeMonthlyGoals, monthlyPage, MONTHLY_GOALS_PER_PAGE),
@@ -163,12 +147,6 @@ export function TodayPage() {
           ? personalDoneToday / personalMonthGoals.length
           : 0,
       color: 'hsl(var(--ring-goals))',
-    },
-    {
-      id: 'tewa-goals',
-      progress:
-        tewaMonthGoals.length > 0 ? tewaDoneToday / tewaMonthGoals.length : 0,
-      color: 'hsl(var(--ring-tewa))',
     },
   ]
 
@@ -302,20 +280,6 @@ export function TodayPage() {
                 </p>
               </div>
 
-              <div>
-                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Teniola&apos;s Goals
-                </p>
-                <p
-                  className="tabular-nums text-2xl font-bold tracking-[-0.03em]"
-                  style={{ color: 'hsl(var(--ring-tewa))' }}
-                >
-                  {tewaDoneToday} / {tewaMonthGoals.length}
-                  <span className="ml-2 text-xs font-medium text-muted-foreground">
-                    today
-                  </span>
-                </p>
-              </div>
             </div>
           </div>
 
@@ -325,7 +289,7 @@ export function TodayPage() {
               {formatFriendlyDay(today)}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Close all three rings daily
+              Close your rings daily
             </p>
           </div>
         </div>
@@ -405,39 +369,6 @@ export function TodayPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-full border border-white/[0.08] bg-white/[0.05] p-1">
-              <button
-                className={cn(
-                  'rounded-full px-3 py-1 text-xs font-semibold transition',
-                  goalBoardFilter === 'personal'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-                type="button"
-                onClick={() => {
-                  setGoalBoardFilter('personal')
-                  setMonthlyPage(1)
-                }}
-              >
-                My goals
-              </button>
-              <button
-                className={cn(
-                  'rounded-full px-3 py-1 text-xs font-semibold transition',
-                  goalBoardFilter === 'tewa'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-                type="button"
-                onClick={() => {
-                  setGoalBoardFilter('tewa')
-                  setMonthlyPage(1)
-                }}
-              >
-                Teniola&apos;s goals
-              </button>
-            </div>
-
             <Button asChild size="sm" variant="outline">
               <Link to="/goals">
                 Manage goals
@@ -451,9 +382,7 @@ export function TodayPage() {
           <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-xs text-muted-foreground">
-                {goalBoardFilter === 'tewa'
-                  ? "No goals on Teniola's monthly board yet. Load Teniola's template or add goals in Goals."
-                  : "No personal monthly goals yet. Load Tolu's or Teniola's December template in Goals."}
+                No monthly goals yet. Open Monthly Goals to load your template or add goals.
               </p>
               <Button asChild size="sm">
                 <Link to="/goals">Open Monthly Goals</Link>

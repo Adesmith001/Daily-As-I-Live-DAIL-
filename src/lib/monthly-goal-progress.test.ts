@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { AccountabilityView } from '@/components/goals/accountability-view'
+import { MonthlyGoalBoardView } from '@/components/goals/monthly-goal-board-view'
 
 import {
   getDaysInMonth,
@@ -11,6 +16,7 @@ import {
   getCompletedDatesForGoal,
   getGoalProgressPercent,
   getAccountabilityBoards,
+  getOwnedGoalBoard,
   paginateItems,
 } from '@/lib/monthly-goal-progress'
 import {
@@ -20,33 +26,85 @@ import {
 import type { MonthlyAccountabilityPublicDocument, MonthlyGoalDocument, MonthlyGoalLogDocument } from '@/types/models'
 
 describe('shared accountability boards', () => {
-  it('shows only the couple’s personal boards for either signed-in partner', () => {
+  it('uses each person’s correct goal set and excludes copies owned by their partner', () => {
     const board = (userId: string, displayName: string, kind: 'personal' | 'tewa') => ({
       id: `${userId}_2026-12_${kind}`,
       userId,
       displayName,
       board: kind,
       monthKey: '2026-12',
-      totalGoals: 0,
+      totalGoals: kind === 'personal' ? 12 : 5,
       completedTodayCount: 0,
       todayDate: '2026-12-01',
       totalCompletionsThisMonth: 0,
-      goals: [],
+      goals: MONTHLY_GOAL_TEMPLATES.find((template) =>
+        template.id === (kind === 'personal' ? 'tolu' : 'teniola'),
+      )!.items.map((item, index) => ({
+        ...item,
+        goalId: `${userId}_${kind}_${index}`,
+        targetCount: item.targetCount ?? 31,
+        completedDates: userId === 'teniola' ? ['2026-12-01'] : [],
+      })),
     } satisfies MonthlyAccountabilityPublicDocument)
     const somade = board('somade', 'Somade Toluwani', 'personal')
-    const teniola = board('teniola', 'Oyetola Teniola', 'personal')
+    const wrongTeniola = board('teniola', 'Oyetola Teniola', 'personal')
+    const teniola = board('teniola', 'Tewa', 'tewa')
+    const expectedTeniola = { ...teniola, displayName: 'Oyetola Teniola' }
     const boards = [
       somade,
-      teniola,
+      wrongTeniola,
       board('somade', 'Teniola', 'tewa'),
-      board('teniola', 'Teniola', 'tewa'),
+      teniola,
       board('someone-else', 'Another member', 'personal'),
     ]
 
-    expect(getAccountabilityBoards(boards, 'somade')).toEqual([somade, teniola])
-    expect(getAccountabilityBoards(boards, 'teniola')).toEqual([teniola, somade])
+    expect(getAccountabilityBoards(boards, 'somade')).toEqual([somade, expectedTeniola])
+    expect(getAccountabilityBoards(boards, 'teniola')).toEqual([expectedTeniola, somade])
+    const selected = getAccountabilityBoards(boards, 'somade')
+    expect(selected.map((item) => item.goals.length)).toEqual([12, 5])
+    expect(selected[1].goals.map((goal) => goal.title)).toContain('Portion controls')
+    expect(selected[1].goals.map((goal) => goal.title)).not.toContain('Pushup: 100 (35-35-30)')
+    expect(selected[1].goals[0].goalId).toBe('teniola_tewa_0')
+    expect(selected[1].goals[0].completedDates).toEqual(['2026-12-01'])
+    for (const currentUserId of ['somade', 'teniola']) {
+      const html = renderToStaticMarkup(createElement(AccountabilityView, {
+        boards: getAccountabilityBoards(boards, currentUserId),
+        currentUserId,
+      }))
+      expect(html).toContain('Somade Toluwani')
+      expect(html).toContain('Oyetola Teniola')
+      expect(html.match(/>You</g)).toHaveLength(1)
+      expect(html).not.toContain('Mark done')
+      expect(html).not.toContain('Check off')
+      expect(html).not.toContain('Add goal')
+    }
+    expect(getAccountabilityBoards([somade, wrongTeniola], 'somade')).toEqual([somade])
+    expect(getAccountabilityBoards([{ ...teniola, displayName: 'Oyetola Teniola' }], 'teniola')).toEqual([expectedTeniola])
     expect(getAccountabilityBoards([], 'somade')).toEqual([])
     expect(getAccountabilityBoards([boards[2]], 'somade')).toEqual([])
+  })
+
+  it('routes own check-ins according to the signed-in person', () => {
+    expect(getOwnedGoalBoard('Somade Toluwani')).toBe('personal')
+    expect(getOwnedGoalBoard(' Oyetola  Teniola ')).toBe('tewa')
+  })
+
+  it('offers each account only its own starter template', () => {
+    for (const [name, ownTemplate, otherTemplate] of [
+      ['Somade Toluwani', 'Load Tolu template', 'Load Teniola template'],
+      ['Oyetola Teniola', 'Load Teniola template', 'Load Tolu template'],
+    ]) {
+      const html = renderToStaticMarkup(createElement(MonthlyGoalBoardView, {
+        board: getOwnedGoalBoard(name),
+        monthKey: '2026-12',
+        goals: [], allGoals: [], logs: [], savingGoalIds: [],
+        onAddGoal: () => {}, onEditGoal: () => {},
+        onToggleLog: async () => {}, onDeleteGoal: async () => {},
+        onImportTemplate: async () => {}, onCopyPreviousMonth: async () => {},
+      }))
+      expect(html).toContain(ownTemplate)
+      expect(html).not.toContain(otherTemplate)
+    }
   })
 })
 

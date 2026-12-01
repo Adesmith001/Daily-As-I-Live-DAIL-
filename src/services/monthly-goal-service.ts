@@ -13,7 +13,7 @@ import {
 
 import { getTodayKey } from '@/lib/date'
 import { db } from '@/lib/firebase'
-import { buildAccountabilityGoalSummaries } from '@/lib/monthly-goal-progress'
+import { buildAccountabilityGoalSummaries, getOwnedGoalBoard } from '@/lib/monthly-goal-progress'
 import {
   resolveTemplateTargetCount,
   type MonthlyGoalTemplate,
@@ -298,6 +298,9 @@ export async function setMonthlyGoalLog(params: {
   completed: boolean
   existingLog?: MonthlyGoalLogDocument
 }) {
+  if (params.goal.userId !== params.userId) {
+    throw new Error('You can only check in on your own goals.')
+  }
   const database = requireDb()
   const id = getMonthlyGoalLogId(params.userId, params.goal.id, params.entryDate)
   const logRef = doc(database, 'monthlyGoalLogs', id)
@@ -331,12 +334,15 @@ export async function syncMonthlyAccountabilityPublic(params: {
   goals: MonthlyGoalDocument[]
   logs: MonthlyGoalLogDocument[]
 }) {
+  if (params.board !== getOwnedGoalBoard(params.displayName)) {
+    return
+  }
   const database = requireDb()
   const boardGoals = params.goals.filter(
-    (goal) => goal.board === params.board && goal.monthKey === params.monthKey,
+    (goal) => goal.userId === params.userId && goal.board === params.board && goal.monthKey === params.monthKey,
   )
   const boardLogs = params.logs.filter(
-    (log) => log.board === params.board && log.monthKey === params.monthKey,
+    (log) => log.userId === params.userId && log.board === params.board && log.monthKey === params.monthKey,
   )
 
   const summaries = buildAccountabilityGoalSummaries(boardGoals, boardLogs)
@@ -355,10 +361,7 @@ export async function syncMonthlyAccountabilityPublic(params: {
     {
       id: docId,
       userId: params.userId,
-      displayName:
-        params.board === 'tewa'
-          ? 'Teniola'
-          : params.displayName.trim() || 'DAIL member',
+      displayName: params.displayName.trim() || 'DAIL member',
       monthKey: params.monthKey,
       board: params.board,
       totalGoals: summaries.length,

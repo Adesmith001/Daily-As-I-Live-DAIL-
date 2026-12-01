@@ -199,7 +199,9 @@ export function MonthlyGoalBoardView({
 
       {showTemplates || goals.length === 0 ? (
         <div className="grid gap-3 md:grid-cols-2">
-          {MONTHLY_GOAL_TEMPLATES.map((template) => {
+          {MONTHLY_GOAL_TEMPLATES.filter((template) =>
+            template.id === (board === 'tewa' ? 'teniola' : 'tolu'),
+          ).map((template) => {
             const isRecommended =
               (board === 'tewa' && template.id === 'teniola') ||
               (board === 'personal' && template.id === 'tolu')
