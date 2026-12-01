@@ -138,7 +138,7 @@ export function MonthlyGoalBoardView({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-border bg-card p-4">
         <div className="space-y-1">
           <p className="section-kicker">
-            {board === 'tewa' ? "Tewa's daily check-in" : 'Daily check-in'}
+            {board === 'tewa' ? "Teniola's daily check-in" : 'Daily check-in'}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -262,12 +262,12 @@ export function MonthlyGoalBoardView({
           actionLabel="Add custom goal"
           description={
             board === 'tewa'
-              ? "Load Teniola / Tewa's December template above or add custom goals to start tracking Tewa's monthly goals daily."
+              ? "Load Teniola's December template above or add custom goals to start tracking Teniola's monthly goals daily."
               : 'Pick a starter template above or add your own monthly goals.'
           }
           title={
             board === 'tewa'
-              ? "No goals on Tewa's board for this month yet"
+              ? "No goals on Teniola's board for this month yet"
               : 'No monthly goals for this month yet'
           }
           onAction={onAddGoal}

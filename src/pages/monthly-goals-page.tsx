@@ -17,6 +17,7 @@ import {
   shiftMonthKey,
 } from '@/lib/date'
 import type { MonthlyGoalTemplate } from '@/lib/monthly-goal-templates'
+import { getAccountabilityBoards } from '@/lib/monthly-goal-progress'
 import {
   copyGoalsFromMonth,
   createMonthlyGoal,
@@ -92,31 +93,28 @@ export function MonthlyGoalsPage() {
 
   const displayName = profile?.displayName || user?.displayName || 'DAIL member'
 
-  // Keep shared accountability snapshot in sync for active month boards
+  // Share each account's own goals; partner copies are not separate people.
   useEffect(() => {
     if (!user || !goalsLoaded || !logsLoaded) {
       return
     }
 
-    const boards: MonthlyGoalBoard[] = ['personal', 'tewa']
-    for (const board of boards) {
-      const hasGoals = goals.some(
-        (goal) => goal.board === board && goal.monthKey === monthKey,
-      )
-      if (hasGoals) {
-        void syncMonthlyAccountabilityPublic({
-          userId: user.uid,
-          displayName,
-          monthKey,
-          board,
-          goals,
-          logs,
-        }).catch((error) => {
-          console.error('Could not sync accountability snapshot', error)
-        })
-      }
-    }
+    void syncMonthlyAccountabilityPublic({
+      userId: user.uid,
+      displayName,
+      monthKey,
+      board: 'personal',
+      goals,
+      logs,
+    }).catch((error) => {
+      console.error('Could not sync accountability snapshot', error)
+    })
   }, [displayName, goals, goalsLoaded, logs, logsLoaded, monthKey, user])
+
+  const accountabilityBoards = useMemo(
+    () => getAccountabilityBoards(publicBoards, user?.uid),
+    [publicBoards, user?.uid],
+  )
 
   const personalGoals = useMemo(
     () =>
@@ -359,22 +357,22 @@ export function MonthlyGoalsPage() {
         />
         <MetricCard
           accentColor="hsl(var(--ring-tewa))"
-          helper="Tewa's monthly goals checked off today."
-          label="Tewa's goals today"
+          helper="Teniola's monthly goals checked off today."
+          label="Teniola's goals today"
           value={`${tewaDoneToday}/${tewaGoals.filter((g) => g.isActive).length}`}
         />
         <MetricCard
           accentColor="hsl(var(--ring-move))"
           helper="Shared boards visible for mutual accountability."
           label="Accountability"
-          value={`${publicBoards.length} board${publicBoards.length === 1 ? '' : 's'}`}
+          value={`${accountabilityBoards.length} board${accountabilityBoards.length === 1 ? '' : 's'}`}
         />
       </div>
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as GoalsTab)}>
         <TabsList>
           <TabsTrigger value="personal">My Goals</TabsTrigger>
-          <TabsTrigger value="tewa">Tewa&apos;s Goals</TabsTrigger>
+          <TabsTrigger value="tewa">Teniola&apos;s Goals</TabsTrigger>
           <TabsTrigger value="accountability">Accountability</TabsTrigger>
         </TabsList>
 
@@ -434,7 +432,7 @@ export function MonthlyGoalsPage() {
 
         <TabsContent value="accountability">
           <AccountabilityView
-            boards={publicBoards}
+            boards={accountabilityBoards}
             currentUserId={user?.uid}
           />
         </TabsContent>

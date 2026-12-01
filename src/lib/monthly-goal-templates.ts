@@ -109,8 +109,8 @@ export const MONTHLY_GOAL_TEMPLATES: MonthlyGoalTemplate[] = [
   },
   {
     id: 'teniola',
-    name: "Teniola / Tewa's December Goals",
-    personLabel: 'Teniola / Tewa',
+    name: "Teniola's December Goals",
+    personLabel: 'Teniola',
     subtitle: 'Reading, 5x weekly exercise, meal timing, portion control, and 5 bible chapters daily.',
     items: [
       {

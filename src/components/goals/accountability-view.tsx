@@ -15,7 +15,6 @@ import {
 import { cn } from '@/lib/utils'
 import type { MonthlyAccountabilityPublicDocument } from '@/types/models'
 
-const BOARDS_PER_PAGE = 4
 const GOALS_PREVIEW_PER_CARD = 6
 
 export function AccountabilityView({
@@ -25,15 +24,9 @@ export function AccountabilityView({
   boards: MonthlyAccountabilityPublicDocument[]
   currentUserId?: string
 }) {
-  const [page, setPage] = useState(1)
   const [goalPagesByBoardId, setGoalPagesByBoardId] = useState<Record<string, number>>({})
   const today = getTodayKey()
   const weekDays = useMemo(() => getCurrentWeekDays(), [])
-
-  const paginatedBoards = useMemo(
-    () => paginateItems(boards, page, BOARDS_PER_PAGE),
-    [boards, page],
-  )
 
   if (boards.length === 0) {
     return (
@@ -64,7 +57,7 @@ export function AccountabilityView({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {paginatedBoards.items.map((board) => {
+        {boards.map((board) => {
           const isSelf = board.userId === currentUserId && board.board === 'personal'
           const completedToday = board.goals.filter((goal) =>
             goal.completedDates.includes(today),
@@ -89,9 +82,6 @@ export function AccountabilityView({
                         {board.displayName}
                       </h3>
                       {isSelf ? <Badge variant="secondary">You</Badge> : null}
-                      {board.board === 'tewa' ? (
-                        <Badge variant="outline">Tewa board</Badge>
-                      ) : null}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {board.totalCompletionsThisMonth} check-ins this month
@@ -107,9 +97,9 @@ export function AccountabilityView({
                           progress:
                             board.totalGoals > 0 ? completedToday / board.totalGoals : 0,
                           color:
-                            board.board === 'tewa'
-                              ? 'hsl(var(--ring-tewa))'
-                              : 'hsl(var(--ring-goals))',
+                            isSelf
+                              ? 'hsl(var(--ring-goals))'
+                              : 'hsl(var(--ring-tewa))',
                         },
                       ]}
                       size={44}
@@ -221,13 +211,6 @@ export function AccountabilityView({
         })}
       </div>
 
-      <PaginationControls
-        itemLabel="boards"
-        page={paginatedBoards.page}
-        totalItems={paginatedBoards.totalItems}
-        totalPages={paginatedBoards.totalPages}
-        onPageChange={setPage}
-      />
     </div>
   )
 }

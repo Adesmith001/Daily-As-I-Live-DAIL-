@@ -12,13 +12,13 @@ import { THEME_OPTIONS } from '@/lib/themes'
 const featureCards = [
   {
     title: 'Activity Ring Summary',
-    body: 'Close your daily goals, monthly goals, and Tewa’s shared ring with tactile one-tap check-ins.',
+    body: 'Close your daily goals, monthly goals, and Teniola’s shared ring with tactile one-tap check-ins.',
     icon: Sparkles,
     color: 'hsl(var(--ring-move))',
   },
   {
     title: 'Shared Accountability',
-    body: 'Load Tolu or Teniola / Tewa templates, customize your month, and see live partner progress.',
+    body: 'Load Tolu or Teniola templates, customize your month, and see live partner progress.',
     icon: Target,
     color: 'hsl(var(--ring-goals))',
   },
@@ -124,7 +124,7 @@ export function LandingPage() {
                     </div>
                     <div>
                       <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                        Tewa&apos;s Goals
+                        Teniola&apos;s Goals
                       </p>
                       <p className="tabular-nums text-xl font-bold" style={{ color: 'hsl(var(--ring-tewa))' }}>
                         4 / 5

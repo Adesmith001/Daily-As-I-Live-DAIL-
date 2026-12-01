@@ -10,13 +10,45 @@ import {
   countCompletionsInWeek,
   getCompletedDatesForGoal,
   getGoalProgressPercent,
+  getAccountabilityBoards,
   paginateItems,
 } from '@/lib/monthly-goal-progress'
 import {
   MONTHLY_GOAL_TEMPLATES,
   resolveTemplateTargetCount,
 } from '@/lib/monthly-goal-templates'
-import type { MonthlyGoalDocument, MonthlyGoalLogDocument } from '@/types/models'
+import type { MonthlyAccountabilityPublicDocument, MonthlyGoalDocument, MonthlyGoalLogDocument } from '@/types/models'
+
+describe('shared accountability boards', () => {
+  it('shows only the couple’s personal boards for either signed-in partner', () => {
+    const board = (userId: string, displayName: string, kind: 'personal' | 'tewa') => ({
+      id: `${userId}_2026-12_${kind}`,
+      userId,
+      displayName,
+      board: kind,
+      monthKey: '2026-12',
+      totalGoals: 0,
+      completedTodayCount: 0,
+      todayDate: '2026-12-01',
+      totalCompletionsThisMonth: 0,
+      goals: [],
+    } satisfies MonthlyAccountabilityPublicDocument)
+    const somade = board('somade', 'Somade Toluwani', 'personal')
+    const teniola = board('teniola', 'Oyetola Teniola', 'personal')
+    const boards = [
+      somade,
+      teniola,
+      board('somade', 'Teniola', 'tewa'),
+      board('teniola', 'Teniola', 'tewa'),
+      board('someone-else', 'Another member', 'personal'),
+    ]
+
+    expect(getAccountabilityBoards(boards, 'somade')).toEqual([somade, teniola])
+    expect(getAccountabilityBoards(boards, 'teniola')).toEqual([teniola, somade])
+    expect(getAccountabilityBoards([], 'somade')).toEqual([])
+    expect(getAccountabilityBoards([boards[2]], 'somade')).toEqual([])
+  })
+})
 
 describe('paginateItems', () => {
   it('slices items and clamps out-of-range page numbers', () => {
@@ -56,7 +88,7 @@ describe('calendar & date helpers', () => {
 })
 
 describe('monthly goal templates and progress', () => {
-  it('includes Tolu and Teniola / Tewa templates with expected items', () => {
+  it('includes Tolu and Teniola templates with expected items', () => {
     const tolu = MONTHLY_GOAL_TEMPLATES.find((template) => template.id === 'tolu')
     const teniola = MONTHLY_GOAL_TEMPLATES.find((template) => template.id === 'teniola')
 

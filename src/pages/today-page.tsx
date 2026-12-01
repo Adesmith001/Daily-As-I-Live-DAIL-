@@ -304,7 +304,7 @@ export function TodayPage() {
 
               <div>
                 <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  Tewa&apos;s Goals
+                  Teniola&apos;s Goals
                 </p>
                 <p
                   className="tabular-nums text-2xl font-bold tracking-[-0.03em]"
@@ -434,7 +434,7 @@ export function TodayPage() {
                   setMonthlyPage(1)
                 }}
               >
-                Tewa&apos;s goals
+                Teniola&apos;s goals
               </button>
             </div>
 
@@ -452,7 +452,7 @@ export function TodayPage() {
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-xs text-muted-foreground">
                 {goalBoardFilter === 'tewa'
-                  ? "No goals on Tewa's monthly board yet. Load Teniola / Tewa's template or add goals in Goals."
+                  ? "No goals on Teniola's monthly board yet. Load Teniola's template or add goals in Goals."
                   : "No personal monthly goals yet. Load Tolu's or Teniola's December template in Goals."}
               </p>
               <Button asChild size="sm">

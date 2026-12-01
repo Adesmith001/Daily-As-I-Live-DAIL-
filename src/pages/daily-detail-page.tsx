@@ -104,7 +104,7 @@ export function DailyDetailPage() {
       return {
         id: `goal-${log.id}`,
         title: goal?.title ?? 'Monthly goal',
-        subtitle: `${log.board === 'tewa' ? "Tewa's goal" : 'Monthly goal'}${goal?.category ? ` • ${goal.category}` : ''}`,
+        subtitle: `${log.board === 'tewa' ? "Teniola's goal" : 'Monthly goal'}${goal?.category ? ` • ${goal.category}` : ''}`,
         badge: 'Done',
       }
     })

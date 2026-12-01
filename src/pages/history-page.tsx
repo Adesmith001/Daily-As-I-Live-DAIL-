@@ -169,7 +169,7 @@ export function HistoryPage() {
       return {
         id: `goal-${log.id}`,
         title: goal?.title ?? 'Monthly goal',
-        kind: log.board === 'tewa' ? "Tewa's goal" : 'Monthly goal',
+        kind: log.board === 'tewa' ? "Teniola's goal" : 'Monthly goal',
         value: 'Done',
         done: true,
       }

@@ -41,7 +41,7 @@ const pageTitles: Record<string, { kicker: string; title: string; description: s
   '/goals': {
     kicker: 'Monthly Goals',
     title: 'Goals & Accountability',
-    description: 'Track December goals daily, update Tewa’s board, and check partner progress.',
+    description: 'Track December goals daily, update Teniola’s board, and check partner progress.',
   },
   '/trackers': {
     kicker: 'Habit Studio',

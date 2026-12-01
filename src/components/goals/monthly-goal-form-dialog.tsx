@@ -124,7 +124,7 @@ export function MonthlyGoalFormDialog({
             {goal
               ? 'Edit monthly goal'
               : board === 'tewa'
-                ? "Add to Tewa's monthly goals"
+                ? "Add to Teniola's monthly goals"
                 : 'New monthly goal'}
           </DialogTitle>
           <DialogDescription>

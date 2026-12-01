@@ -357,7 +357,7 @@ export async function syncMonthlyAccountabilityPublic(params: {
       userId: params.userId,
       displayName:
         params.board === 'tewa'
-          ? 'Tewa'
+          ? 'Teniola'
           : params.displayName.trim() || 'DAIL member',
       monthKey: params.monthKey,
       board: params.board,

@@ -1,9 +1,26 @@
 import { getCurrentWeekDays, parseDateKey } from '@/lib/date'
 import type {
+  MonthlyAccountabilityPublicDocument,
   MonthlyAccountabilityGoalSummary,
   MonthlyGoalDocument,
   MonthlyGoalLogDocument,
 } from '@/types/models'
+
+export function getAccountabilityBoards(
+  boards: MonthlyAccountabilityPublicDocument[],
+  currentUserId?: string,
+) {
+  const partners = ['somade toluwani', 'oyetola teniola']
+  return boards
+    .filter((board) =>
+      board.board === 'personal' &&
+      partners.includes(board.displayName.trim().toLowerCase().replace(/\s+/g, ' ')),
+    )
+    .sort((left, right) =>
+      Number(right.userId === currentUserId) - Number(left.userId === currentUserId) ||
+      left.displayName.localeCompare(right.displayName),
+    )
+}
 
 export interface PaginationResult<T> {
   items: T[]
