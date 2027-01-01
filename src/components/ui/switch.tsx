@@ -15,7 +15,7 @@ const Switch = React.forwardRef<
     {...props}
     ref={ref}
   >
-    <SwitchPrimitives.Thumb className="pointer-events-none block size-5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-6 data-[state=unchecked]:translate-x-1" />
+    <SwitchPrimitives.Thumb className="pointer-events-none block size-5 rounded-full border border-border bg-card shadow transition-transform data-[state=checked]:translate-x-6 data-[state=unchecked]:translate-x-1" />
   </SwitchPrimitives.Root>
 ))
 Switch.displayName = SwitchPrimitives.Root.displayName

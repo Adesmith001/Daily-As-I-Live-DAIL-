@@ -12,7 +12,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'grid w-full grid-cols-3 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-1',
+      'grid w-full grid-cols-3 rounded-2xl border border-border bg-muted/60 p-1',
       className,
     )}
     {...props}
@@ -27,7 +27,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'rounded-xl px-4 py-2 text-xs font-semibold text-muted-foreground transition data-[state=active]:bg-white/[0.11] data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:text-sm',
+      'rounded-xl px-4 py-2 text-xs font-semibold text-muted-foreground transition data-[state=active]:bg-accent data-[state=active]:text-foreground data-[state=active]:shadow-sm sm:text-sm',
       className,
     )}
     {...props}

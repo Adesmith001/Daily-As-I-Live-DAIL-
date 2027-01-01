@@ -13,6 +13,7 @@ import { toast } from 'sonner'
 import { FirebaseBanner } from '@/components/common/firebase-banner'
 import { LogoMark } from '@/components/common/logo-mark'
 import { WeekStrip } from '@/components/common/week-strip'
+import { ThemeModeToggle } from '@/components/settings/theme-mode-toggle'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -114,8 +115,8 @@ export function AppShell() {
                       className={cn(
                         'flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-muted-foreground transition active:scale-[0.98]',
                         isActive
-                          ? 'bg-white/[0.09] text-foreground shadow-inner'
-                          : 'hover:bg-white/[0.05] hover:text-foreground',
+                          ? 'bg-muted/60 text-foreground shadow-inner'
+                          : 'hover:bg-accent hover:text-foreground',
                       )}
                     >
                       <span
@@ -123,7 +124,7 @@ export function AppShell() {
                           'flex size-8 items-center justify-center rounded-xl transition',
                           isActive
                             ? 'bg-primary text-primary-foreground'
-                            : 'bg-white/[0.05] text-muted-foreground',
+                            : 'bg-muted/60 text-muted-foreground',
                         )}
                       >
                         <item.icon className="size-4" />
@@ -136,7 +137,7 @@ export function AppShell() {
             </nav>
           </div>
 
-          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3.5">
+          <div className="rounded-2xl border border-border bg-muted/60 p-3.5">
             <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               DAIL Accountability
             </p>
@@ -147,55 +148,58 @@ export function AppShell() {
         </aside>
 
         <div className="shell-main">
-          <header className="space-y-4 border-b border-white/[0.08] pb-5">
+          <header className="space-y-4 border-b border-border pb-5">
             <div className="flex items-center justify-between gap-4 lg:justify-end">
               <LogoMark className="lg:hidden" />
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    aria-label="Open account menu"
-                    className="flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-white/[0.05] px-2.5 py-1.5 text-left transition hover:bg-white/[0.09]"
-                    type="button"
-                  >
-                    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-primary/20 text-xs font-bold text-foreground">
-                      {profilePhotoUrl ? (
-                        <img
-                          alt={displayName}
-                          className="h-full w-full object-cover"
-                          referrerPolicy="no-referrer"
-                          src={profilePhotoUrl}
-                        />
-                      ) : (
-                        userInitials
-                      )}
-                    </span>
-                    <span className="hidden max-w-32 truncate text-xs font-semibold text-foreground sm:inline">
-                      {displayName}
-                    </span>
-                    <ChevronDown className="size-3.5 text-muted-foreground" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-60">
-                  <DropdownMenuLabel className="space-y-1">
-                    <p className="font-semibold text-foreground">{displayName}</p>
-                    {accountEmail ? (
-                      <p className="truncate text-xs font-normal tracking-normal text-muted-foreground">
-                        {accountEmail}
-                      </p>
-                    ) : null}
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate('/settings')}>
-                    <Settings className="mr-2 size-4" />
-                    Settings
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleSignOut}>
-                    <LogOut className="mr-2 size-4" />
-                    Logout
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex items-center gap-2">
+                <ThemeModeToggle />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      aria-label="Open account menu"
+                      className="flex items-center gap-2.5 rounded-full border border-border bg-muted/60 px-2.5 py-1.5 text-left transition hover:bg-accent"
+                      type="button"
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary/20 text-xs font-bold text-foreground">
+                        {profilePhotoUrl ? (
+                          <img
+                            alt={displayName}
+                            className="h-full w-full object-cover"
+                            referrerPolicy="no-referrer"
+                            src={profilePhotoUrl}
+                          />
+                        ) : (
+                          userInitials
+                        )}
+                      </span>
+                      <span className="hidden max-w-32 truncate text-xs font-semibold text-foreground sm:inline">
+                        {displayName}
+                      </span>
+                      <ChevronDown className="size-3.5 text-muted-foreground" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-60">
+                    <DropdownMenuLabel className="space-y-1">
+                      <p className="font-semibold text-foreground">{displayName}</p>
+                      {accountEmail ? (
+                        <p className="truncate text-xs font-normal tracking-normal text-muted-foreground">
+                          {accountEmail}
+                        </p>
+                      ) : null}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate('/settings')}>
+                      <Settings className="mr-2 size-4" />
+                      Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleSignOut}>
+                      <LogOut className="mr-2 size-4" />
+                      Logout
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -233,7 +237,7 @@ export function AppShell() {
                   className={cn(
                     'flex min-h-12 flex-col items-center justify-center rounded-2xl text-[0.68rem] font-semibold transition active:scale-95',
                     isActive
-                      ? 'bg-white/[0.1] text-primary'
+                      ? 'bg-muted/60 text-primary'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >

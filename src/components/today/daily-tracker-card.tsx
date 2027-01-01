@@ -34,7 +34,7 @@ export function DailyTrackerCard({
     accentClasses[tracker.displayOrder % accentClasses.length] ?? accentClasses[0]
 
   return (
-    <Card className="relative overflow-hidden rounded-[1.35rem] transition hover:border-white/[0.14]">
+    <Card className="relative overflow-hidden rounded-[1.35rem] transition hover:border-border">
       <div className={cn('absolute bottom-4 left-0 top-4 w-1 rounded-full', accentClass)} />
       <CardContent className="space-y-3.5 p-4 pl-5">
         <div className="flex items-start justify-between gap-3">

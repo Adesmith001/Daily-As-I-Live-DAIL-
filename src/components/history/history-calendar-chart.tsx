@@ -66,9 +66,9 @@ export function HistoryCalendarChart({
               type="button"
               aria-label={`Inspect ${cell.dateKey}`}
               className={cn(
-                'flex aspect-square flex-col items-center justify-between rounded-2xl border border-white/[0.06] bg-white/[0.03] p-1.5 transition hover:border-white/[0.14] hover:bg-white/[0.07] active:scale-95 sm:p-2',
+                'flex aspect-square flex-col items-center justify-between rounded-2xl border border-border bg-muted/60 p-1.5 transition hover:border-border hover:bg-accent active:scale-95 sm:p-2',
                 isToday && 'border-primary/40 bg-primary/10',
-                isSelected && 'border-primary bg-white/[0.1] ring-2 ring-primary/60',
+                isSelected && 'border-primary bg-muted/60 ring-2 ring-primary/60',
               )}
               onClick={() => onSelectDate(cell.dateKey!)}
             >
@@ -106,7 +106,7 @@ export function HistoryCalendarChart({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
         <span>Tap any ring to inspect that day&apos;s activity.</span>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
