@@ -16,13 +16,17 @@ import {
   getTodayKey,
   shiftMonthKey,
 } from '@/lib/date'
-import { isOluwateniolaOyetola } from '@/lib/monthly-goal-defaults'
+import {
+  isOluwateniolaOyetola,
+  isSomadeToluwani,
+} from '@/lib/monthly-goal-defaults'
 import { getAccountabilityBoards, getOwnedGoalBoard } from '@/lib/monthly-goal-progress'
 import {
   copyGoalsFromMonth,
   createMonthlyGoal,
   deleteMonthlyGoal,
   ensureOluwateniolaOyetolaGoals,
+  ensureSomadeToluwaniGoals,
   setMonthlyGoalLog,
   subscribeToMonthlyAccountability,
   subscribeToMonthlyGoalLogs,
@@ -86,22 +90,26 @@ export function MonthlyGoalsPage() {
   }, [user])
 
   useEffect(() => {
-    if (
-      !user ||
-      !goalsLoaded ||
-      monthKey !== getCurrentMonthKey() ||
-      !isOluwateniolaOyetola(displayName)
-    ) {
+    if (!user || !goalsLoaded || monthKey !== getCurrentMonthKey()) {
       return
     }
 
-    const attemptKey = `${user.uid}:${monthKey}`
+    const ensureGoals = isOluwateniolaOyetola(displayName)
+      ? ensureOluwateniolaOyetolaGoals
+      : isSomadeToluwani(displayName)
+        ? ensureSomadeToluwaniGoals
+        : null
+    if (!ensureGoals) {
+      return
+    }
+
+    const attemptKey = `${user.uid}:${displayName}:${monthKey}`
     if (defaultGoalsAttempted.current === attemptKey) {
       return
     }
     defaultGoalsAttempted.current = attemptKey
 
-    void ensureOluwateniolaOyetolaGoals({
+    void ensureGoals({
       uid: user.uid,
       displayName,
       monthKey,

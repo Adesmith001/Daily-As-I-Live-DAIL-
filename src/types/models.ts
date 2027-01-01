@@ -2,6 +2,8 @@ import type { Timestamp } from 'firebase/firestore'
 
 export type TrackerType = 'checkbox' | 'range'
 
+export type ColorMode = 'light' | 'dark'
+
 export type AppTheme =
   | 'Mist'
   | 'Sage'
