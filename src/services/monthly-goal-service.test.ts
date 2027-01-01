@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getCurrentMonthKey } from '@/lib/date'
 import {
+  OLUWATENIOLA_ALL_GOALS,
   OLUWATENIOLA_OYETOLA_GOALS,
   SOMADE_GOALS,
 } from '@/lib/monthly-goal-defaults'
@@ -109,7 +110,7 @@ describe('owner-scoped default goal seeding', () => {
     expect(firestore.writeBatch).not.toHaveBeenCalled()
   })
 
-  it('keeps the original seven Oluwateniola goals on the tewa board', async () => {
+  it('keeps the original seven and restores older Oluwateniola goals on tewa', async () => {
     const monthKey = getCurrentMonthKey()
     const params = {
       uid: 'oluwateniola-uid',
@@ -117,18 +118,31 @@ describe('owner-scoped default goal seeding', () => {
       monthKey,
     }
 
-    await expect(ensureOluwateniolaOyetolaGoals(params)).resolves.toBe(7)
+    await expect(ensureOluwateniolaOyetolaGoals(params)).resolves.toBe(11)
     const documents = firestore.batchSet.mock.calls.map(
       ([, document]) => document as MonthlyGoalDocument,
     )
     expect(documents.map((goal) => goal.title)).toEqual(
+      OLUWATENIOLA_ALL_GOALS.map((goal) => goal.title),
+    )
+    expect(documents.slice(0, 7).map((goal) => goal.title)).toEqual(
       OLUWATENIOLA_OYETOLA_GOALS.map((goal) => goal.title),
     )
     expect(documents.map((goal) => goal.id)).toEqual(
-      OLUWATENIOLA_OYETOLA_GOALS.map(
+      OLUWATENIOLA_ALL_GOALS.map(
         (_, index) => `${params.uid}_${monthKey}_oluwateniola_${index}`,
       ),
     )
     expect(documents.every((goal) => goal.board === 'tewa')).toBe(true)
+
+    firestore.getDocs.mockResolvedValue({
+      docs: documents.map((document) => ({ data: () => document })),
+    })
+    firestore.batchSet.mockClear()
+    firestore.batchCommit.mockClear()
+
+    await expect(ensureOluwateniolaOyetolaGoals(params)).resolves.toBe(0)
+    expect(firestore.batchSet).not.toHaveBeenCalled()
+    expect(firestore.batchCommit).not.toHaveBeenCalled()
   })
 })

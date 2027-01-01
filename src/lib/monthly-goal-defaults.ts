@@ -91,6 +91,44 @@ export const OLUWATENIOLA_OYETOLA_GOALS: MonthlyGoalDefaultItem[] = [
 ]
 
 /**
+ * Restore the goals from the former Teniola template that are not already in
+ * the current seven. "Read 2 books" is intentionally not duplicated here.
+ * These remain direct defaults; no template UI is restored.
+ */
+export const OLUWATENIOLA_RESTORED_GOALS: MonthlyGoalDefaultItem[] = [
+  {
+    category: 'Fitness',
+    title: 'Exercise at least 5 times a week',
+    targetLabel: '5x weekly',
+    cadence: 'weekly_5',
+    targetCount: 20,
+  },
+  {
+    category: 'Nutrition',
+    title: 'Do not eat heavy meals past 7pm',
+    targetLabel: 'Daily (before 7pm)',
+    cadence: 'daily',
+  },
+  {
+    category: 'Nutrition',
+    title: 'Portion controls',
+    targetLabel: 'Daily',
+    cadence: 'daily',
+  },
+  {
+    category: 'Learning',
+    title: 'Read at least 5 chapters of the bible daily',
+    targetLabel: 'Daily (5 chapters)',
+    cadence: 'daily',
+  },
+]
+
+export const OLUWATENIOLA_ALL_GOALS: MonthlyGoalDefaultItem[] = [
+  ...OLUWATENIOLA_OYETOLA_GOALS,
+  ...OLUWATENIOLA_RESTORED_GOALS,
+]
+
+/**
  * Somade's eight personal goals are deliberately owner-scoped. They are not
  * templates and are never added to Oluwateniola Oyetola's board.
  */
