@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -16,13 +16,13 @@ import {
   getTodayKey,
   shiftMonthKey,
 } from '@/lib/date'
-import type { MonthlyGoalTemplate } from '@/lib/monthly-goal-templates'
+import { isOluwateniolaOyetola } from '@/lib/monthly-goal-defaults'
 import { getAccountabilityBoards, getOwnedGoalBoard } from '@/lib/monthly-goal-progress'
 import {
   copyGoalsFromMonth,
   createMonthlyGoal,
   deleteMonthlyGoal,
-  importMonthlyGoalTemplate,
+  ensureOluwateniolaOyetolaGoals,
   setMonthlyGoalLog,
   subscribeToMonthlyAccountability,
   subscribeToMonthlyGoalLogs,
@@ -56,6 +56,7 @@ export function MonthlyGoalsPage() {
   const [dialogBoard, setDialogBoard] = useState<MonthlyGoalBoard>('personal')
   const [editingGoal, setEditingGoal] = useState<MonthlyGoalDocument | null>(null)
   const [savingForm, setSavingForm] = useState(false)
+  const defaultGoalsAttempted = useRef<string | null>(null)
 
   useEffect(() => {
     if (!user) {
@@ -83,6 +84,39 @@ export function MonthlyGoalsPage() {
       unsubLogs()
     }
   }, [user])
+
+  useEffect(() => {
+    if (
+      !user ||
+      !goalsLoaded ||
+      monthKey !== getCurrentMonthKey() ||
+      !isOluwateniolaOyetola(displayName)
+    ) {
+      return
+    }
+
+    const attemptKey = `${user.uid}:${monthKey}`
+    if (defaultGoalsAttempted.current === attemptKey) {
+      return
+    }
+    defaultGoalsAttempted.current = attemptKey
+
+    void ensureOluwateniolaOyetolaGoals({
+      uid: user.uid,
+      displayName,
+      monthKey,
+    })
+      .then((count) => {
+        if (count > 0) {
+          toast.success(`Added ${count} personal goals`)
+        }
+      })
+      .catch((error) => {
+        defaultGoalsAttempted.current = null
+        console.error('Could not add personal goals', error)
+        toast.error('Could not add your personal goals.')
+      })
+  }, [displayName, goalsLoaded, monthKey, user])
 
   useEffect(() => {
     if (!user) {
@@ -216,33 +250,6 @@ export function MonthlyGoalsPage() {
     }
   }
 
-  async function handleImportTemplate(
-    board: MonthlyGoalBoard,
-    template: MonthlyGoalTemplate,
-  ) {
-    if (!user) {
-      return
-    }
-
-    try {
-      const count = await importMonthlyGoalTemplate({
-        uid: user.uid,
-        board,
-        monthKey,
-        template,
-        existingGoals: goals,
-      })
-      if (count === 0) {
-        toast.info('All goals from this template are already added.')
-      } else {
-        toast.success(`Added ${count} goal${count === 1 ? '' : 's'} from ${template.personLabel} template`)
-      }
-    } catch (error) {
-      console.error('Could not import template', error)
-      toast.error('Could not import that template.')
-    }
-  }
-
   async function handleCopyPreviousMonth(board: MonthlyGoalBoard) {
     if (!user) {
       return
@@ -289,7 +296,7 @@ export function MonthlyGoalsPage() {
       <section className="page-header">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="section-kicker">Monthly templates & accountability</p>
+            <p className="section-kicker">Monthly goals & accountability</p>
             <h2 className="mt-1 text-3xl tracking-[-0.05em]">
               {formatMonthLabel(monthKey)}
             </h2>
@@ -369,9 +376,6 @@ export function MonthlyGoalsPage() {
               setEditingGoal(goal)
               setDialogOpen(true)
             }}
-            onImportTemplate={(template) =>
-              handleImportTemplate(ownBoard, template)
-            }
             onToggleLog={handleToggleLog}
           />
         </TabsContent>

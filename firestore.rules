@@ -11,7 +11,7 @@ service cloud.firestore {
     }
 
     function validTheme(theme) {
-      return theme in ['Mist', 'Sage', 'Sky', 'Peach', 'Lilac', 'Rose', 'Sand', 'Slate'];
+      return theme in ['Mist', 'Sage', 'Sky', 'Peach', 'Lilac', 'Rose', 'Sand', 'Slate', 'Black & White'];
     }
 
     function validDate(value) {

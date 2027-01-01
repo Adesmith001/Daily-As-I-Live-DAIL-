@@ -12,13 +12,13 @@ import { THEME_OPTIONS } from '@/lib/themes'
 const featureCards = [
   {
     title: 'Activity Ring Summary',
-    body: 'Close your daily goals, monthly goals, and Teniola’s shared ring with tactile one-tap check-ins.',
+    body: 'Close your daily goals, monthly goals, and Oluwateniola’s shared ring with tactile one-tap check-ins.',
     icon: Sparkles,
     color: 'hsl(var(--ring-move))',
   },
   {
     title: 'Shared Accountability',
-    body: 'Load Tolu or Teniola templates, customize your month, and see live partner progress.',
+    body: 'Customize your month, organize goals by category, and see live partner progress.',
     icon: Target,
     color: 'hsl(var(--ring-goals))',
   },
@@ -64,7 +64,7 @@ export function LandingPage() {
               </h1>
               <p className="max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
                 DAIL brings Apple Fitness–style clarity to your daily habits, monthly
-                December goals, and shared partner accountability — with ring calendars
+                goals, and shared partner accountability — with ring calendars
                 and fast one-tap tracking.
               </p>
             </div>
@@ -124,10 +124,10 @@ export function LandingPage() {
                     </div>
                     <div>
                       <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                        Teniola&apos;s Goals
+                        Oluwateniola&apos;s Goals
                       </p>
                       <p className="tabular-nums text-xl font-bold" style={{ color: 'hsl(var(--ring-tewa))' }}>
-                        4 / 5
+                        4 / 7
                       </p>
                     </div>
                   </div>
@@ -137,13 +137,13 @@ export function LandingPage() {
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[0.68rem] font-semibold text-foreground">
                     12d streak
                   </span>
-                  <p className="text-xs text-muted-foreground">December 2026</p>
+                  <p className="text-xs text-muted-foreground">This month</p>
                 </div>
               </div>
             </div>
 
             <div className="section-block space-y-3">
-              <p className="section-kicker">Dark accent moods</p>
+              <p className="section-kicker">Theme modes</p>
               <div className="grid grid-cols-4 gap-2.5">
                 {THEME_OPTIONS.map((theme) => (
                   <div

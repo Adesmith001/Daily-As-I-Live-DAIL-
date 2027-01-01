@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, CheckCircle2, Circle } from 'lucide-react'
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { EmptyState } from '@/components/common/empty-state'
@@ -10,7 +16,7 @@ import { HistoryCalendarChart } from '@/components/history/history-calendar-char
 import { HistoryChart } from '@/components/history/history-chart'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/auth-context'
 import {
   formatDateLabel,
@@ -20,11 +26,11 @@ import {
   getMonthDateKeys,
   getMonthKeyFromDateKey,
   getTodayKey,
+  shiftMonthKey,
 } from '@/lib/date'
 import { paginateItems } from '@/lib/monthly-goal-progress'
 import {
   buildDailySummaries,
-  buildWeeklySummary,
   calculateBestStreak,
   calculateCurrentStreak,
 } from '@/lib/score'
@@ -42,7 +48,8 @@ import type {
 } from '@/types/models'
 
 const DAY_ENTRIES_PER_PAGE = 5
-const SUMMARY_DAYS_PER_PAGE = 5
+
+type HistoryTab = 'trend' | 'calendar'
 
 export function HistoryPage() {
   const { user } = useAuth()
@@ -53,10 +60,10 @@ export function HistoryPage() {
   const [loading, setLoading] = useState(true)
 
   const today = getTodayKey()
+  const [activeTab, setActiveTab] = useState<HistoryTab>('calendar')
   const [monthKey, setMonthKey] = useState(getCurrentMonthKey)
   const [selectedDate, setSelectedDate] = useState(today)
   const [dayDetailPage, setDayDetailPage] = useState(1)
-  const [summaryPage, setSummaryPage] = useState(1)
 
   useEffect(() => {
     if (!user) {
@@ -103,7 +110,6 @@ export function HistoryPage() {
     return counts
   }, [monthlyLogs])
 
-  const weeklySummary = buildWeeklySummary(summaries)
   const currentStreak = calculateCurrentStreak(summaries)
   const bestStreak = calculateBestStreak(summaries)
 
@@ -115,16 +121,6 @@ export function HistoryPage() {
         score: summariesByDate.get(date)?.score ?? null,
       })),
     [monthKey, summariesByDate],
-  )
-
-  const monthSummaries = useMemo(
-    () => summaries.filter((summary) => getMonthKeyFromDateKey(summary.date) === monthKey),
-    [monthKey, summaries],
-  )
-
-  const paginatedMonthSummaries = useMemo(
-    () => paginateItems(monthSummaries, summaryPage, SUMMARY_DAYS_PER_PAGE),
-    [monthSummaries, summaryPage],
   )
 
   const selectedDayEntries = useMemo(() => {
@@ -169,7 +165,7 @@ export function HistoryPage() {
       return {
         id: `goal-${log.id}`,
         title: goal?.title ?? 'Monthly goal',
-        kind: log.board === 'tewa' ? "Teniola's goal" : 'Monthly goal',
+        kind: log.board === 'tewa' ? "Oluwateniola's goal" : 'Monthly goal',
         value: 'Done',
         done: true,
       }
@@ -187,7 +183,6 @@ export function HistoryPage() {
 
   function handleChangeMonth(nextMonthKey: string) {
     setMonthKey(nextMonthKey)
-    setSummaryPage(1)
     setDayDetailPage(1)
     if (getMonthKeyFromDateKey(selectedDate) !== nextMonthKey) {
       const nextDefault =
@@ -202,7 +197,6 @@ export function HistoryPage() {
     const dateMonth = getMonthKeyFromDateKey(dateKey)
     if (dateMonth !== monthKey) {
       setMonthKey(dateMonth)
-      setSummaryPage(1)
     }
   }
 
@@ -215,7 +209,7 @@ export function HistoryPage() {
   if (!hasAnyHistory) {
     return (
       <EmptyState
-        description="Start logging daily trackers or monthly goals and your calendar chart will appear here."
+        description="Start logging daily trackers or monthly goals and your activity calendar and trends will appear here."
         title="No history yet"
       />
     )
@@ -224,181 +218,164 @@ export function HistoryPage() {
   return (
     <div className="space-y-5">
       <section className="page-header">
-        <p className="section-kicker">Reflection</p>
-        <h2 className="text-3xl tracking-[-0.05em]">History calendar & charts</h2>
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          Tap any day on the calendar chart to inspect what you completed on that day.
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="section-kicker">Reflection</p>
+            <h2 className="mt-1 text-3xl tracking-[-0.05em]">History</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Explore your score trend or tap a day on the activity calendar to inspect it.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              aria-label="Previous month"
+              size="icon"
+              type="button"
+              variant="outline"
+              onClick={() => handleChangeMonth(shiftMonthKey(monthKey, -1))}
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+            {monthKey !== getCurrentMonthKey() ? (
+              <Button
+                size="sm"
+                type="button"
+                variant="ghost"
+                onClick={() => handleChangeMonth(getCurrentMonthKey())}
+              >
+                Current
+              </Button>
+            ) : null}
+            <Button
+              aria-label="Next month"
+              size="icon"
+              type="button"
+              variant="outline"
+              onClick={() => handleChangeMonth(shiftMonthKey(monthKey, 1))}
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+          </div>
+        </div>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MetricCard
-          accentColor="hsl(var(--ring-move))"
-          helper="Days in a row with at least one logged entry."
-          label="Current streak"
-          value={`${currentStreak} days`}
-        />
-        <MetricCard
-          accentColor="hsl(var(--ring-goals))"
-          helper="Your longest recorded run so far."
-          label="Best streak"
-          value={`${bestStreak} days`}
-        />
-        <MetricCard
-          accentColor="hsl(var(--ring-tewa))"
-          helper={`${weeklySummary.daysLogged} logged days and ${weeklySummary.completionRate}% completion this week.`}
-          label="Weekly summary"
-          value={
-            weeklySummary.averageScore !== null
-              ? `${weeklySummary.averageScore}/10`
-              : 'No data'
-          }
-        />
-      </div>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as HistoryTab)}
+      >
+        <TabsList className="grid-cols-2">
+          <TabsTrigger value="trend">Trend</TabsTrigger>
+          <TabsTrigger value="calendar">Activity Calendar</TabsTrigger>
+        </TabsList>
 
-      <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-        <HistoryCalendarChart
-          monthKey={monthKey}
-          monthlyGoalCountsByDate={monthlyGoalCountsByDate}
-          selectedDate={selectedDate}
-          summariesByDate={summariesByDate}
-          onChangeMonth={handleChangeMonth}
-          onSelectDate={handleSelectDate}
-        />
-
-        <section className="section-block flex flex-col justify-between gap-4">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
-              <div>
-                <p className="section-kicker">Selected day</p>
-                <h3 className="mt-1 text-xl font-semibold tracking-[-0.02em]">
-                  {formatDateLabel(selectedDate)}
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge>
-                  {selectedSummary?.score !== null && selectedSummary?.score !== undefined
-                    ? `${selectedSummary.score}/10`
-                    : 'No daily score'}
-                </Badge>
-                <Button asChild size="sm" variant="ghost">
-                  <Link to={`/history/${selectedDate}`}>
-                    Full view
-                    <ArrowUpRight className="size-3.5" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-
-            {selectedDayItems.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-5 text-center">
-                <p className="text-sm font-medium text-foreground">
-                  No activity logged on this day
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Tap another highlighted day on the calendar to inspect its entries.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {paginatedDayItems.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-muted/35 px-3.5 py-2.5"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      {item.done ? (
-                        <CheckCircle2 className="size-4 shrink-0 text-primary" />
-                      ) : (
-                        <Circle className="size-4 shrink-0 text-muted-foreground" />
-                      )}
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {item.title}
-                        </p>
-                        <p className="text-[0.7rem] text-muted-foreground">{item.kind}</p>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="shrink-0">
-                      {item.value}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            )}
+        <TabsContent value="trend" className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <MetricCard
+              accentColor="hsl(var(--ring-move))"
+              helper="Days in a row with at least one logged entry."
+              label="Current streak"
+              value={`${currentStreak} days`}
+            />
+            <MetricCard
+              accentColor="hsl(var(--ring-goals))"
+              helper="Your longest recorded run so far."
+              label="Best streak"
+              value={`${bestStreak} days`}
+            />
           </div>
 
-          <PaginationControls
-            itemLabel="entries"
-            page={paginatedDayItems.page}
-            totalItems={paginatedDayItems.totalItems}
-            totalPages={paginatedDayItems.totalPages}
-            onPageChange={setDayDetailPage}
+          <HistoryChart
+            data={monthChartData}
+            selectedDate={selectedDate}
+            title={`${formatMonthLabel(monthKey)} score trend`}
+            onSelectDate={handleSelectDate}
           />
-        </section>
-      </div>
+        </TabsContent>
 
-      <HistoryChart
-        data={monthChartData}
-        selectedDate={selectedDate}
-        title={`${formatMonthLabel(monthKey)} score chart`}
-        onSelectDate={handleSelectDate}
-      />
+        <TabsContent value="calendar">
+          <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+            <HistoryCalendarChart
+              monthKey={monthKey}
+              monthlyGoalCountsByDate={monthlyGoalCountsByDate}
+              selectedDate={selectedDate}
+              summariesByDate={summariesByDate}
+              onSelectDate={handleSelectDate}
+            />
 
-      {monthSummaries.length > 0 ? (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">
-              {formatMonthLabel(monthKey)} logged days
-            </h3>
-            <Badge variant="outline">{monthSummaries.length} days</Badge>
-          </div>
-
-          <div className="space-y-2.5">
-            {paginatedMonthSummaries.items.map((summary) => (
-              <Card
-                key={summary.date}
-                className={summary.date === selectedDate ? 'ring-1 ring-primary/50' : ''}
-              >
-                <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <section className="section-block flex flex-col justify-between gap-4">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
                   <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {formatDateLabel(summary.date)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {summary.entryCount} daily entries
-                      {monthlyGoalCountsByDate.get(summary.date)
-                        ? ` • ${monthlyGoalCountsByDate.get(summary.date)} monthly goals`
-                        : ''}
-                    </p>
+                    <p className="section-kicker">Selected day</p>
+                    <h3 className="mt-1 text-xl font-semibold tracking-[-0.02em]">
+                      {formatDateLabel(selectedDate)}
+                    </h3>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge>
-                      {summary.score !== null ? `${summary.score}/10` : 'No score'}
+                      {selectedSummary?.score !== null && selectedSummary?.score !== undefined
+                        ? `${selectedSummary.score}/10`
+                        : 'No daily score'}
                     </Badge>
-                    <Button
-                      size="sm"
-                      type="button"
-                      variant="outline"
-                      onClick={() => handleSelectDate(summary.date)}
-                    >
-                      Inspect
+                    <Button asChild size="sm" variant="ghost">
+                      <Link to={`/history/${selectedDate}`}>
+                        Full view
+                        <ArrowUpRight className="size-3.5" />
+                      </Link>
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                </div>
 
-          <PaginationControls
-            itemLabel="days"
-            page={paginatedMonthSummaries.page}
-            totalItems={paginatedMonthSummaries.totalItems}
-            totalPages={paginatedMonthSummaries.totalPages}
-            onPageChange={setSummaryPage}
-          />
-        </section>
-      ) : null}
+                {selectedDayItems.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-5 text-center">
+                    <p className="text-sm font-medium text-foreground">
+                      No activity logged on this day
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Tap another highlighted day on the calendar to inspect its entries.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {paginatedDayItems.items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-muted/35 px-3.5 py-2.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {item.done ? (
+                            <CheckCircle2 className="size-4 shrink-0 text-primary" />
+                          ) : (
+                            <Circle className="size-4 shrink-0 text-muted-foreground" />
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {item.title}
+                            </p>
+                            <p className="text-[0.7rem] text-muted-foreground">{item.kind}</p>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="shrink-0">
+                          {item.value}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <PaginationControls
+                itemLabel="entries"
+                page={paginatedDayItems.page}
+                totalItems={paginatedDayItems.totalItems}
+                totalPages={paginatedDayItems.totalPages}
+                onPageChange={setDayDetailPage}
+              />
+            </section>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

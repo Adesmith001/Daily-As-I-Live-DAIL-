@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { getDefaultTargetCount } from '@/lib/monthly-goal-templates'
+import { getDefaultTargetCount } from '@/lib/monthly-goal-defaults'
 import type {
   MonthlyGoalBoard,
   MonthlyGoalCadence,
@@ -30,10 +30,12 @@ import type {
 const CATEGORY_SUGGESTIONS = [
   'Physical',
   'Mind',
+  'Learning',
   'Financial Discipline',
-  'December Goals',
   'Faith',
   'Nutrition',
+  'Fitness',
+  'Recovery',
 ]
 
 const CADENCE_LABELS: Record<MonthlyGoalCadence, string> = {
@@ -75,7 +77,7 @@ export function MonthlyGoalFormDialog({
       : {
           board,
           monthKey,
-          category: board === 'tewa' ? 'December Goals' : 'Physical',
+          category: board === 'tewa' ? 'Faith' : 'Physical',
           title: '',
           targetLabel: 'Daily',
           cadence: 'daily',
@@ -124,7 +126,7 @@ export function MonthlyGoalFormDialog({
             {goal
               ? 'Edit monthly goal'
               : board === 'tewa'
-                ? "Add to Teniola's monthly goals"
+                ? "Add to Oluwateniola's monthly goals"
                 : 'New monthly goal'}
           </DialogTitle>
           <DialogDescription>
@@ -151,7 +153,7 @@ export function MonthlyGoalFormDialog({
             <Input
               id="goal-category"
               maxLength={80}
-              placeholder="Physical, Mind, Financial Discipline..."
+              placeholder="Faith, Learning, Fitness, Nutrition..."
               value={values.category}
               onChange={(event) =>
                 setValues((current) => ({ ...current, category: event.target.value }))
@@ -193,7 +195,7 @@ export function MonthlyGoalFormDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="goal-target-count">Target days in month</Label>
+              <Label htmlFor="goal-target-count">Monthly target count</Label>
               <Input
                 id="goal-target-count"
                 max={365}

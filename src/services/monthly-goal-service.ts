@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -11,13 +12,17 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 
-import { getTodayKey } from '@/lib/date'
+import { getCurrentMonthKey, getTodayKey } from '@/lib/date'
 import { db } from '@/lib/firebase'
-import { buildAccountabilityGoalSummaries, getOwnedGoalBoard } from '@/lib/monthly-goal-progress'
 import {
-  resolveTemplateTargetCount,
-  type MonthlyGoalTemplate,
-} from '@/lib/monthly-goal-templates'
+  buildAccountabilityGoalSummaries,
+  getOwnedGoalBoard,
+} from '@/lib/monthly-goal-progress'
+import {
+  isOluwateniolaOyetola,
+  OLUWATENIOLA_OYETOLA_GOALS,
+  resolveDefaultTargetCount,
+} from '@/lib/monthly-goal-defaults'
 import type {
   MonthlyAccountabilityPublicDocument,
   MonthlyGoalBoard,
@@ -184,56 +189,81 @@ export async function deleteMonthlyGoal(goalId: string) {
   await deleteDoc(doc(requireDb(), 'monthlyGoals', goalId))
 }
 
-export async function importMonthlyGoalTemplate(params: {
+/**
+ * Add the seven personal defaults once for Oluwateniola Oyetola's current-month
+ * board. Existing goals are never edited or deleted, and other accounts are
+ * explicitly excluded. Deterministic document IDs make retries idempotent.
+ */
+export async function ensureOluwateniolaOyetolaGoals(params: {
   uid: string
-  board: MonthlyGoalBoard
+  displayName: string
   monthKey: string
-  template: MonthlyGoalTemplate
-  existingGoals: MonthlyGoalDocument[]
 }) {
-  const database = requireDb()
-  const existingTitles = new Set(
-    params.existingGoals
-      .filter((goal) => goal.board === params.board && goal.monthKey === params.monthKey)
-      .map((goal) => goal.title.trim().toLowerCase()),
-  )
-
-  const toImport = params.template.items.filter(
-    (item) => !existingTitles.has(item.title.trim().toLowerCase()),
-  )
-
-  if (toImport.length === 0) {
+  if (
+    !isOluwateniolaOyetola(params.displayName) ||
+    params.monthKey !== getCurrentMonthKey() ||
+    getOwnedGoalBoard(params.displayName) !== 'tewa'
+  ) {
     return 0
   }
 
-  let nextOrder =
-    params.existingGoals.length > 0
-      ? Math.max(...params.existingGoals.map((goal) => goal.displayOrder)) + 1
+  const database = requireDb()
+  const snapshot = await getDocs(
+    query(collection(database, 'monthlyGoals'), where('userId', '==', params.uid)),
+  )
+  const boardGoals = snapshot.docs
+    .map((item) => item.data() as MonthlyGoalDocument)
+    .filter(
+      (goal) => goal.board === 'tewa' && goal.monthKey === params.monthKey,
+    )
+  const existingTitles = new Set(
+    boardGoals.map((goal) => goal.title.trim().toLowerCase()),
+  )
+  const existingIds = new Set(boardGoals.map((goal) => goal.id))
+  const nextOrder =
+    boardGoals.length > 0
+      ? Math.max(...boardGoals.map((goal) => goal.displayOrder)) + 1
       : 0
+  const goalsToCreate = OLUWATENIOLA_OYETOLA_GOALS.map((item, index) => ({
+    item,
+    goalRef: doc(
+      database,
+      'monthlyGoals',
+      `${params.uid}_${params.monthKey}_oluwateniola_${index}`,
+    ),
+  })).filter(
+    ({ item, goalRef }) =>
+      !existingTitles.has(item.title.trim().toLowerCase()) &&
+      !existingIds.has(goalRef.id),
+  )
+
+  if (goalsToCreate.length === 0) {
+    return 0
+  }
 
   const batch = writeBatch(database)
-  for (const item of toImport) {
-    const goalRef = doc(collection(database, 'monthlyGoals'))
+  let displayOrder = nextOrder
+  for (const { item, goalRef } of goalsToCreate) {
     batch.set(goalRef, {
       id: goalRef.id,
       userId: params.uid,
-      board: params.board,
+      board: 'tewa',
       monthKey: params.monthKey,
       category: item.category,
       title: item.title,
       targetLabel: item.targetLabel,
       cadence: item.cadence,
-      targetCount: resolveTemplateTargetCount(item, params.monthKey),
+      targetCount: resolveDefaultTargetCount(item, params.monthKey),
       isActive: true,
-      displayOrder: nextOrder,
+      displayOrder,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     })
-    nextOrder += 1
+    displayOrder += 1
   }
 
   await batch.commit()
-  return toImport.length
+  return goalsToCreate.length
 }
 
 export async function copyGoalsFromMonth(params: {

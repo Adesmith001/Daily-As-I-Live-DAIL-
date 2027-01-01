@@ -1,13 +1,8 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-
 import { MiniActivityRing } from '@/components/common/activity-rings'
-import { Button } from '@/components/ui/button'
 import {
   formatMonthLabel,
-  getCurrentMonthKey,
   getMonthCalendarCells,
   getTodayKey,
-  shiftMonthKey,
 } from '@/lib/date'
 import { cn } from '@/lib/utils'
 import type { DailySummary } from '@/types/models'
@@ -19,18 +14,15 @@ export function HistoryCalendarChart({
   selectedDate,
   summariesByDate,
   monthlyGoalCountsByDate,
-  onChangeMonth,
   onSelectDate,
 }: {
   monthKey: string
   selectedDate: string
   summariesByDate: Map<string, DailySummary>
   monthlyGoalCountsByDate: Map<string, number>
-  onChangeMonth: (nextMonthKey: string) => void
   onSelectDate: (dateKey: string) => void
 }) {
   const today = getTodayKey()
-  const currentMonthKey = getCurrentMonthKey()
   const cells = getMonthCalendarCells(monthKey)
 
   return (
@@ -43,39 +35,6 @@ export function HistoryCalendarChart({
           </h3>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <Button
-            aria-label="Previous month"
-            size="icon"
-            type="button"
-            variant="outline"
-            onClick={() => onChangeMonth(shiftMonthKey(monthKey, -1))}
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-          {monthKey !== currentMonthKey ? (
-            <Button
-              size="sm"
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                onChangeMonth(currentMonthKey)
-                onSelectDate(today)
-              }}
-            >
-              Today
-            </Button>
-          ) : null}
-          <Button
-            aria-label="Next month"
-            size="icon"
-            type="button"
-            variant="outline"
-            onClick={() => onChangeMonth(shiftMonthKey(monthKey, 1))}
-          >
-            <ChevronRight className="size-4" />
-          </Button>
-        </div>
       </div>
 
       <div className="grid grid-cols-7 gap-1.5 text-center">
