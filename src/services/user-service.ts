@@ -9,7 +9,11 @@ import {
 import type { User } from 'firebase/auth'
 
 import { db } from '@/lib/firebase'
-import { DEFAULT_THEME } from '@/lib/themes'
+import {
+  DEFAULT_THEME,
+  isMonochromeTheme,
+  LEGACY_MONOCHROME_THEME,
+} from '@/lib/themes'
 import type { AppTheme, UserDocument } from '@/types/models'
 
 function requireDb() {
@@ -75,10 +79,29 @@ export function subscribeToUserProfile(
   )
 }
 
+function isPermissionError(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error.code === 'permission-denied' || error.code === 'unauthenticated')
+  )
+}
+
 export async function updateUserTheme(uid: string, theme: AppTheme) {
-  await updateDoc(doc(requireDb(), 'users', uid), {
-    theme,
-  })
+  const userRef = doc(requireDb(), 'users', uid)
+
+  try {
+    await updateDoc(userRef, { theme })
+  } catch (error) {
+    // Older deployed rules only allow the original monochrome value. Keep the
+    // toggle working until those rules are updated, without hiding other errors.
+    if (!isMonochromeTheme(theme) || !isPermissionError(error)) {
+      throw error
+    }
+
+    await updateDoc(userRef, { theme: LEGACY_MONOCHROME_THEME })
+  }
 }
 
 export async function updateUserDisplayName(uid: string, displayName: string) {

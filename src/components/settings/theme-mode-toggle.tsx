@@ -17,7 +17,8 @@ export function ThemeModeToggle() {
   async function handleToggle() {
     try {
       await applyTheme(nextTheme)
-    } catch {
+    } catch (error) {
+      console.error('Could not save light or dark mode', error)
       toast.error('Could not save your light or dark mode.')
     }
   }

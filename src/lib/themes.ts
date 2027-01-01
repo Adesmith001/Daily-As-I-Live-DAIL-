@@ -9,6 +9,14 @@ export function isLightMonochromeTheme(theme: AppTheme) {
   return theme === MONOCHROME_LIGHT_THEME
 }
 
+export function isMonochromeTheme(theme: AppTheme) {
+  return (
+    theme === LEGACY_MONOCHROME_THEME ||
+    theme === MONOCHROME_LIGHT_THEME ||
+    theme === MONOCHROME_DARK_THEME
+  )
+}
+
 export function normalizeTheme(theme: AppTheme): AppTheme {
   return theme === LEGACY_MONOCHROME_THEME ? MONOCHROME_DARK_THEME : theme
 }

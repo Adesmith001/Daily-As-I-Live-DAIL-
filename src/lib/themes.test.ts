@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   getOtherMonochromeTheme,
   isLightMonochromeTheme,
+  isMonochromeTheme,
   MONOCHROME_DARK_THEME,
   MONOCHROME_LIGHT_THEME,
   normalizeTheme,
@@ -24,6 +25,10 @@ describe('black and white light and dark modes', () => {
   it('migrates the previous monochrome value to dark mode', () => {
     expect(normalizeTheme('Black & White')).toBe(MONOCHROME_DARK_THEME)
     expect(normalizeTheme(MONOCHROME_LIGHT_THEME)).toBe(MONOCHROME_LIGHT_THEME)
+    expect(isMonochromeTheme('Black & White')).toBe(true)
+    expect(isMonochromeTheme(MONOCHROME_LIGHT_THEME)).toBe(true)
+    expect(isMonochromeTheme(MONOCHROME_DARK_THEME)).toBe(true)
+    expect(isMonochromeTheme('Mist')).toBe(false)
   })
 
   it('offers both monochrome modes in the theme picker', () => {
