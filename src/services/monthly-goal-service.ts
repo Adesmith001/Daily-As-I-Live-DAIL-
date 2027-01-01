@@ -21,7 +21,7 @@ import {
 import {
   isOluwateniolaOyetola,
   isSomadeToluwani,
-  OLUWATENIOLA_OYETOLA_GOALS,
+  OLUWATENIOLA_ALL_GOALS,
   resolveDefaultTargetCount,
   SOMADE_GOALS,
   type MonthlyGoalDefaultItem,
@@ -202,7 +202,7 @@ interface DefaultGoalOwner {
 const OLUWATENIOLA_DEFAULT_GOAL_OWNER: DefaultGoalOwner = {
   matches: isOluwateniolaOyetola,
   board: 'tewa',
-  goals: OLUWATENIOLA_OYETOLA_GOALS,
+  goals: OLUWATENIOLA_ALL_GOALS,
   idPrefix: 'oluwateniola',
 }
 

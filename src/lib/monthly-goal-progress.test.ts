@@ -24,7 +24,9 @@ import {
 import {
   isOluwateniolaOyetola,
   isSomadeToluwani,
+  OLUWATENIOLA_ALL_GOALS,
   OLUWATENIOLA_OYETOLA_GOALS,
+  OLUWATENIOLA_RESTORED_GOALS,
   resolveDefaultTargetCount,
   SOMADE_GOALS,
 } from '@/lib/monthly-goal-defaults'
@@ -186,7 +188,7 @@ describe('calendar & date helpers', () => {
 })
 
 describe('personal goals and category progress', () => {
-  it('defines seven categorized goals only for Oluwateniola Oyetola', () => {
+  it('defines the original seven categorized goals for Oluwateniola Oyetola', () => {
     expect(OLUWATENIOLA_OYETOLA_GOALS).toHaveLength(7)
     expect(OLUWATENIOLA_OYETOLA_GOALS.map((goal) => goal.category)).toEqual([
       'Faith',
@@ -201,6 +203,35 @@ describe('personal goals and category progress', () => {
     expect(resolveDefaultTargetCount(OLUWATENIOLA_OYETOLA_GOALS[1]!, '2027-01')).toBe(26)
     expect(isOluwateniolaOyetola(' Oluwateniola  Oyetola ')).toBe(true)
     expect(isOluwateniolaOyetola('Somade Toluwani')).toBe(false)
+  })
+
+  it('restores the older Oluwateniola goals without duplicating Read 2 books', () => {
+    expect(OLUWATENIOLA_RESTORED_GOALS).toHaveLength(4)
+    expect(OLUWATENIOLA_ALL_GOALS).toHaveLength(11)
+    expect(OLUWATENIOLA_ALL_GOALS.slice(0, 7)).toEqual(
+      OLUWATENIOLA_OYETOLA_GOALS,
+    )
+    expect(OLUWATENIOLA_RESTORED_GOALS.map((goal) => goal.title)).toEqual([
+      'Exercise at least 5 times a week',
+      'Do not eat heavy meals past 7pm',
+      'Portion controls',
+      'Read at least 5 chapters of the bible daily',
+    ])
+    expect(OLUWATENIOLA_RESTORED_GOALS.map((goal) => goal.category)).toEqual([
+      'Fitness',
+      'Nutrition',
+      'Nutrition',
+      'Learning',
+    ])
+    expect(
+      new Set(OLUWATENIOLA_ALL_GOALS.map((goal) => goal.title.toLowerCase())).size,
+    ).toBe(11)
+    expect(
+      resolveDefaultTargetCount(OLUWATENIOLA_RESTORED_GOALS[0]!, '2027-01'),
+    ).toBe(20)
+    expect(
+      resolveDefaultTargetCount(OLUWATENIOLA_RESTORED_GOALS[1]!, '2027-01'),
+    ).toBe(31)
   })
 
   it('defines exactly eight categorized goals only for Somade Toluwani', () => {
