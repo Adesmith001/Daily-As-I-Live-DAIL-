@@ -320,7 +320,7 @@ export function TodayPage() {
         />
       </div>
 
-      <section className="flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.08] pb-3">
+      <section className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
         <div>
           <p className="section-kicker">Daily goals</p>
           <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">
@@ -360,7 +360,7 @@ export function TodayPage() {
       )}
 
       <section className="space-y-3 pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
           <div>
             <p className="section-kicker">Monthly goals check-in</p>
             <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">

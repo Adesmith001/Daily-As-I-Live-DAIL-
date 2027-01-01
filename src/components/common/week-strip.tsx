@@ -16,7 +16,7 @@ export function WeekStrip() {
               key={day.key}
               className={cn(
                 'flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-center transition',
-                isToday ? 'theme-week-active' : 'hover:bg-white/[0.04]',
+                isToday ? 'theme-week-active' : 'hover:bg-accent',
               )}
             >
               <span

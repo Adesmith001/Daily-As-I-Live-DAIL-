@@ -32,7 +32,7 @@ export function HistoryChart({
       <div className="h-60">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
-            <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+            <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
             <XAxis
               dataKey="label"
               axisLine={false}
@@ -47,10 +47,10 @@ export function HistoryChart({
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
             />
             <Tooltip
-              cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+              cursor={{ fill: 'hsl(var(--muted))' }}
               contentStyle={{
                 borderRadius: 14,
-                border: '1px solid rgba(255,255,255,0.12)',
+                border: '1px solid hsl(var(--border))',
                 background: 'hsl(var(--card))',
                 color: 'hsl(var(--foreground))',
                 boxShadow: '0 16px 32px -12px rgba(0,0,0,0.8)',

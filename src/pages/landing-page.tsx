@@ -5,6 +5,7 @@ import { ActivityRings } from '@/components/common/activity-rings'
 import { FirebaseBanner } from '@/components/common/firebase-banner'
 import { InstallAppButton } from '@/components/common/install-app-button'
 import { LogoMark } from '@/components/common/logo-mark'
+import { ThemeModeToggle } from '@/components/settings/theme-mode-toggle'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { THEME_OPTIONS } from '@/lib/themes'
@@ -38,6 +39,7 @@ export function LandingPage() {
       <header className="flex items-center justify-between gap-3 py-2">
         <LogoMark />
         <div className="flex items-center justify-end gap-2">
+          <ThemeModeToggle />
           <InstallAppButton className="hidden sm:inline-flex" variant="outline" />
           <Button asChild size="sm" variant="ghost">
             <Link to={user ? '/today' : '/signin'}>{user ? 'Open app' : 'Sign in'}</Link>
@@ -89,7 +91,7 @@ export function LandingPage() {
             <div className="section-block space-y-5">
               <div className="flex items-center justify-between">
                 <p className="section-kicker">Today&apos;s Rings</p>
-                <span className="rounded-full border border-white/[0.1] bg-white/[0.06] px-3 py-1 text-xs font-semibold tabular-nums text-foreground">
+                <span className="rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-semibold tabular-nums text-foreground">
                   8.6 / 10
                 </span>
               </div>
@@ -134,7 +136,7 @@ export function LandingPage() {
                 </div>
 
                 <div className="hidden space-y-2 text-right sm:block">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[0.68rem] font-semibold text-foreground">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[0.68rem] font-semibold text-foreground">
                     12d streak
                   </span>
                   <p className="text-xs text-muted-foreground">This month</p>
@@ -178,7 +180,7 @@ export function LandingPage() {
         {featureCards.map((feature) => (
           <div key={feature.title} className="section-block space-y-3">
             <div
-              className="flex size-10 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.05]"
+              className="flex size-10 items-center justify-center rounded-xl border border-border bg-muted/60"
               style={{ color: feature.color }}
             >
               <feature.icon className="size-5" />

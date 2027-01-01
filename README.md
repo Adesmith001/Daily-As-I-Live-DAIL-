@@ -15,7 +15,7 @@ DAIL (Daily As I Live) is a production-ready mobile-first tracker built with Vit
 - Streaks, charts, and live category progress percentages
 - Direct monthly goals with categorized personal defaults
 - Exercise XP, streaks, badges, and weekly adherence summaries
-- Soft token-based color themes plus a Black & White monochrome mode, persisted per user
+- Soft token-based color themes plus Black & White light/dark modes with a header icon toggle, persisted per user
 - Installable PWA with offline app-shell caching and local Firestore persistence
 
 ## Tech Stack

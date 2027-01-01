@@ -9,7 +9,11 @@ import {
 } from 'react'
 
 import { useAuth } from '@/contexts/auth-context'
-import { DEFAULT_THEME } from '@/lib/themes'
+import {
+  DEFAULT_THEME,
+  isLightMonochromeTheme,
+  normalizeTheme,
+} from '@/lib/themes'
 import { updateUserTheme } from '@/services/user-service'
 import type { AppTheme } from '@/types/models'
 
@@ -27,16 +31,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [savingTheme, setSavingTheme] = useState(false)
 
   useEffect(() => {
-    setTheme(profile?.theme ?? DEFAULT_THEME)
+    setTheme(normalizeTheme(profile?.theme ?? DEFAULT_THEME))
   }, [profile?.theme])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
+    const root = document.documentElement
+    const isLight = isLightMonochromeTheme(theme)
+    root.dataset.theme = theme
+    root.dataset.mode = isLight ? 'light' : 'dark'
+    root.style.colorScheme = isLight ? 'light' : 'dark'
   }, [theme])
 
   const applyTheme = useCallback(async (nextTheme: AppTheme) => {
     const previousTheme = theme
-    setTheme(nextTheme)
+    const normalizedNextTheme = normalizeTheme(nextTheme)
+    setTheme(normalizedNextTheme)
 
     if (!user) {
       return
@@ -44,7 +53,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     setSavingTheme(true)
     try {
-      await updateUserTheme(user.uid, nextTheme)
+      await updateUserTheme(user.uid, normalizedNextTheme)
     } catch (error) {
       setTheme(previousTheme)
       throw error
