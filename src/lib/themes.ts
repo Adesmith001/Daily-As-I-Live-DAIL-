@@ -1,4 +1,4 @@
-import type { AppTheme } from '@/types/models'
+import type { AppTheme, ColorMode } from '@/types/models'
 
 export const DEFAULT_THEME: AppTheme = 'Mist'
 export const MONOCHROME_LIGHT_THEME: AppTheme = 'Black & White Light'
@@ -17,12 +17,20 @@ export function isMonochromeTheme(theme: AppTheme) {
   )
 }
 
+/** Keep one monochrome accent; light/dark is a separate preference. */
 export function normalizeTheme(theme: AppTheme): AppTheme {
-  return theme === LEGACY_MONOCHROME_THEME ? MONOCHROME_DARK_THEME : theme
+  return isMonochromeTheme(theme) ? LEGACY_MONOCHROME_THEME : theme
 }
 
+export function getOtherColorMode(mode: ColorMode): ColorMode {
+  return mode === 'light' ? 'dark' : 'light'
+}
+
+/** @deprecated Use getOtherColorMode for the shared light/dark preference. */
 export function getOtherMonochromeTheme(theme: AppTheme): AppTheme {
-  return isLightMonochromeTheme(theme) ? MONOCHROME_DARK_THEME : MONOCHROME_LIGHT_THEME
+  return isLightMonochromeTheme(theme)
+    ? MONOCHROME_DARK_THEME
+    : MONOCHROME_LIGHT_THEME
 }
 
 export const THEME_OPTIONS: Array<{
@@ -116,18 +124,8 @@ export const THEME_OPTIONS: Array<{
     },
   },
   {
-    name: 'Black & White Light',
-    description: 'Monochrome light mode with white surfaces and black accents.',
-    preview: {
-      background: '0 0% 100%',
-      primary: '0 0% 0%',
-      accent: '0 0% 65%',
-      border: '0 0% 80%',
-    },
-  },
-  {
-    name: 'Black & White Dark',
-    description: 'Monochrome dark mode with black surfaces and white accents.',
+    name: 'Black & White',
+    description: 'Monochrome accent. Use the header icon to switch light and dark modes.',
     preview: {
       background: '0 0% 3%',
       primary: '0 0% 100%',

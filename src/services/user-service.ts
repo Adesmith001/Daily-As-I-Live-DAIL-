@@ -12,9 +12,11 @@ import { db } from '@/lib/firebase'
 import {
   DEFAULT_THEME,
   isMonochromeTheme,
-  LEGACY_MONOCHROME_THEME,
+  MONOCHROME_DARK_THEME,
+  MONOCHROME_LIGHT_THEME,
+  normalizeTheme,
 } from '@/lib/themes'
-import type { AppTheme, UserDocument } from '@/types/models'
+import type { AppTheme, ColorMode, UserDocument } from '@/types/models'
 
 function requireDb() {
   if (!db) {
@@ -88,19 +90,36 @@ function isPermissionError(error: unknown) {
   )
 }
 
-export async function updateUserTheme(uid: string, theme: AppTheme) {
+export async function updateUserTheme(
+  uid: string,
+  theme: AppTheme,
+  mode?: ColorMode,
+) {
   const userRef = doc(requireDb(), 'users', uid)
+  const normalizedTheme = normalizeTheme(theme)
+  const compatibilityTheme =
+    mode && isMonochromeTheme(theme)
+      ? mode === 'light'
+        ? MONOCHROME_LIGHT_THEME
+        : MONOCHROME_DARK_THEME
+      : theme
 
   try {
-    await updateDoc(userRef, { theme })
+    // Accent colors retain their existing Firestore values. Light/dark mode is
+    // stored separately in the browser, so older rules continue to work.
+    await updateDoc(userRef, { theme: normalizedTheme })
   } catch (error) {
-    // Older deployed rules only allow the original monochrome value. Keep the
-    // toggle working until those rules are updated, without hiding other errors.
-    if (!isMonochromeTheme(theme) || !isPermissionError(error)) {
+    // Retain compatibility with older rules that accepted only one of the
+    // original monochrome values. Never hide other Firestore failures.
+    if (
+      !isMonochromeTheme(theme) ||
+      !isPermissionError(error) ||
+      compatibilityTheme === normalizedTheme
+    ) {
       throw error
     }
 
-    await updateDoc(userRef, { theme: LEGACY_MONOCHROME_THEME })
+    await updateDoc(userRef, { theme: compatibilityTheme })
   }
 }
 

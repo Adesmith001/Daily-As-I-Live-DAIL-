@@ -23,8 +23,10 @@ import {
 } from '@/lib/monthly-goal-progress'
 import {
   isOluwateniolaOyetola,
+  isSomadeToluwani,
   OLUWATENIOLA_OYETOLA_GOALS,
   resolveDefaultTargetCount,
+  SOMADE_GOALS,
 } from '@/lib/monthly-goal-defaults'
 import type {
   MonthlyAccountabilityPublicDocument,
@@ -199,6 +201,48 @@ describe('personal goals and category progress', () => {
     expect(resolveDefaultTargetCount(OLUWATENIOLA_OYETOLA_GOALS[1]!, '2027-01')).toBe(26)
     expect(isOluwateniolaOyetola(' Oluwateniola  Oyetola ')).toBe(true)
     expect(isOluwateniolaOyetola('Somade Toluwani')).toBe(false)
+  })
+
+  it('defines exactly eight categorized goals only for Somade Toluwani', () => {
+    expect(SOMADE_GOALS).toHaveLength(8)
+    expect(SOMADE_GOALS.map((goal) => goal.category)).toEqual([
+      'Fitness',
+      'Fitness',
+      'Fitness',
+      'Learning',
+      'Learning',
+      'Financial Discipline',
+      'Financial Discipline',
+      'Faith',
+    ])
+    expect(SOMADE_GOALS.map((goal) => goal.title)).toEqual([
+      'Push ups (35-35-35)',
+      'Squats (20-20-20)',
+      'Situps (20-20-20)',
+      'Read 2 books',
+      'Read 2 chapters of the Bible',
+      'Reduce impulse spending',
+      'Check weekly spending',
+      'Pray 1 hour daily',
+    ])
+    expect(SOMADE_GOALS.map((goal) => goal.cadence)).toEqual([
+      'weekly_5',
+      'weekly_5',
+      'weekly_5',
+      'monthly_count',
+      'daily',
+      'daily',
+      'weekly_1',
+      'daily',
+    ])
+    expect(
+      SOMADE_GOALS.map((goal) => resolveDefaultTargetCount(goal, '2027-01')),
+    ).toEqual([20, 20, 20, 2, 31, 31, 4, 31])
+    expect(SOMADE_GOALS[4]?.targetLabel).toBe('2 chapters daily')
+    expect(SOMADE_GOALS[6]?.targetCount).toBe(4)
+    expect(isSomadeToluwani(' Somade   Toluwani ')).toBe(true)
+    expect(isSomadeToluwani('Oluwateniola Oyetola')).toBe(false)
+    expect(OLUWATENIOLA_OYETOLA_GOALS).toHaveLength(7)
   })
 
   it('builds accountability summaries and weekly completion counts', () => {

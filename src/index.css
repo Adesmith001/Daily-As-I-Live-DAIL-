@@ -270,7 +270,8 @@
 }
 
 [data-theme='Black & White'],
-[data-theme='Black & White Dark'] {
+[data-theme='Black & White Dark'],
+[data-theme='Black & White Light'] {
   --background: 0 0% 0%;
   --foreground: 0 0% 100%;
   --card: 0 0% 7%;
@@ -300,26 +301,35 @@
   --tracker-tint-5: 0 0% 88%;
 }
 
-[data-theme='Black & White Light'] {
+html[data-mode='light'] {
   --background: 0 0% 100%;
-  --foreground: 0 0% 0%;
+  --foreground: 0 0% 10%;
   --card: 0 0% 100%;
-  --card-foreground: 0 0% 0%;
+  --card-foreground: 0 0% 10%;
   --border: 0 0% 82%;
   --input: 0 0% 75%;
-  --primary: 0 0% 0%;
-  --primary-foreground: 0 0% 100%;
   --muted: 0 0% 94%;
   --muted-foreground: 0 0% 38%;
   --accent: 0 0% 90%;
-  --accent-foreground: 0 0% 0%;
-  --ring: 0 0% 0%;
-  --destructive: 0 0% 35%;
-  --destructive-foreground: 0 0% 100%;
-  --shadow: 0 0% 0%;
+  --accent-foreground: 0 0% 10%;
   --surface-strong: 0 0% 90%;
   --soft-fill: 0 0% 94%;
   --soft-foreground: 0 0% 10%;
+  color-scheme: light;
+}
+
+html[data-mode='dark'] {
+  color-scheme: dark;
+}
+
+html[data-mode='light'][data-theme='Black & White'],
+html[data-mode='light'][data-theme='Black & White Dark'],
+html[data-mode='light'][data-theme='Black & White Light'] {
+  --primary: 0 0% 0%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 0 0% 0%;
+  --destructive: 0 0% 35%;
+  --destructive-foreground: 0 0% 100%;
   --ring-move: 0 0% 0%;
   --ring-goals: 0 0% 35%;
   --ring-tewa: 0 0% 60%;
@@ -339,10 +349,6 @@
     min-height: 100%;
     color-scheme: dark;
     scroll-behavior: smooth;
-  }
-
-  html[data-theme='Black & White Light'] {
-    color-scheme: light;
   }
 
   body {

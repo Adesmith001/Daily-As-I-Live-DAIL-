@@ -17,10 +17,23 @@ export const OLUWATENIOLA_OYETOLA_NAMES = [
   'oyetola teniola',
 ] as const
 
+function normalizeDisplayName(displayName: string) {
+  return displayName.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
 export function isOluwateniolaOyetola(displayName: string) {
-  const normalized = displayName.trim().toLowerCase().replace(/\s+/g, ' ')
+  const normalized = normalizeDisplayName(displayName)
   return OLUWATENIOLA_OYETOLA_NAMES.includes(
     normalized as (typeof OLUWATENIOLA_OYETOLA_NAMES)[number],
+  )
+}
+
+export const SOMADE_GOAL_NAMES = ['somade toluwani'] as const
+
+export function isSomadeToluwani(displayName: string) {
+  const normalized = normalizeDisplayName(displayName)
+  return SOMADE_GOAL_NAMES.includes(
+    normalized as (typeof SOMADE_GOAL_NAMES)[number],
   )
 }
 
@@ -73,6 +86,63 @@ export const OLUWATENIOLA_OYETOLA_GOALS: MonthlyGoalDefaultItem[] = [
     category: 'Recovery',
     title: 'Remove the exercise daily',
     targetLabel: 'Daily',
+    cadence: 'daily',
+  },
+]
+
+/**
+ * Somade's eight personal goals are deliberately owner-scoped. They are not
+ * templates and are never added to Oluwateniola Oyetola's board.
+ */
+export const SOMADE_GOALS: MonthlyGoalDefaultItem[] = [
+  {
+    category: 'Fitness',
+    title: 'Push ups (35-35-35)',
+    targetLabel: '5 times weekly',
+    cadence: 'weekly_5',
+  },
+  {
+    category: 'Fitness',
+    title: 'Squats (20-20-20)',
+    targetLabel: '5 times weekly',
+    cadence: 'weekly_5',
+  },
+  {
+    category: 'Fitness',
+    title: 'Situps (20-20-20)',
+    targetLabel: '5 times weekly',
+    cadence: 'weekly_5',
+  },
+  {
+    category: 'Learning',
+    title: 'Read 2 books',
+    targetLabel: '2 books this month',
+    cadence: 'monthly_count',
+    targetCount: 2,
+  },
+  {
+    category: 'Learning',
+    title: 'Read 2 chapters of the Bible',
+    targetLabel: '2 chapters daily',
+    cadence: 'daily',
+  },
+  {
+    category: 'Financial Discipline',
+    title: 'Reduce impulse spending',
+    targetLabel: 'Daily',
+    cadence: 'daily',
+  },
+  {
+    category: 'Financial Discipline',
+    title: 'Check weekly spending',
+    targetLabel: '4 times this month',
+    cadence: 'weekly_1',
+    targetCount: 4,
+  },
+  {
+    category: 'Faith',
+    title: 'Pray 1 hour daily',
+    targetLabel: '1 hour daily',
     cadence: 'daily',
   },
 ]

@@ -11,58 +11,52 @@ import {
 import { useAuth } from '@/contexts/auth-context'
 import {
   DEFAULT_THEME,
-  isLightMonochromeTheme,
-  isMonochromeTheme,
-  LEGACY_MONOCHROME_THEME,
+  getOtherColorMode,
   MONOCHROME_DARK_THEME,
   MONOCHROME_LIGHT_THEME,
   normalizeTheme,
 } from '@/lib/themes'
 import { updateUserTheme } from '@/services/user-service'
-import type { AppTheme } from '@/types/models'
+import type { AppTheme, ColorMode } from '@/types/models'
 
 interface ThemeContextValue {
   theme: AppTheme
+  mode: ColorMode
   applyTheme: (theme: AppTheme) => Promise<void>
+  toggleMode: () => void
   savingTheme: boolean
 }
 
-const MONOCHROME_MODE_STORAGE_KEY = 'dail-monochrome-mode'
+const MODE_STORAGE_KEY = 'dail-color-mode'
+const LEGACY_MODE_STORAGE_KEY = 'dail-monochrome-mode'
 
-function getStoredMonochromeTheme(): AppTheme | null {
+function getStoredMode(): ColorMode | null {
   if (typeof window === 'undefined') {
     return null
   }
 
   try {
-    const mode = window.localStorage.getItem(MONOCHROME_MODE_STORAGE_KEY)
-    if (mode === 'light') {
-      return MONOCHROME_LIGHT_THEME
+    const mode = window.localStorage.getItem(MODE_STORAGE_KEY)
+    if (mode === 'light' || mode === 'dark') {
+      return mode
     }
-    if (mode === 'dark') {
-      return MONOCHROME_DARK_THEME
-    }
+
+    const legacyMode = window.localStorage.getItem(LEGACY_MODE_STORAGE_KEY)
+    return legacyMode === 'light' || legacyMode === 'dark' ? legacyMode : null
   } catch {
     // Storage can be unavailable in private browsing; the theme still works.
+    return null
   }
-
-  return null
 }
 
-function storeMonochromeTheme(theme: AppTheme) {
+function storeMode(mode: ColorMode) {
   if (typeof window === 'undefined') {
     return
   }
 
   try {
-    if (isMonochromeTheme(theme)) {
-      window.localStorage.setItem(
-        MONOCHROME_MODE_STORAGE_KEY,
-        isLightMonochromeTheme(theme) ? 'light' : 'dark',
-      )
-    } else {
-      window.localStorage.removeItem(MONOCHROME_MODE_STORAGE_KEY)
-    }
+    window.localStorage.setItem(MODE_STORAGE_KEY, mode)
+    window.localStorage.removeItem(LEGACY_MODE_STORAGE_KEY)
   } catch {
     // Storage can be unavailable in private browsing; the theme still works.
   }
@@ -73,39 +67,42 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { user, profile } = useAuth()
   const [theme, setTheme] = useState<AppTheme>(DEFAULT_THEME)
+  const [mode, setMode] = useState<ColorMode>(() => getStoredMode() ?? 'dark')
   const [savingTheme, setSavingTheme] = useState(false)
 
   useEffect(() => {
     const profileTheme = profile?.theme
+    const storedMode = getStoredMode()
+    const nextTheme =
+      profileTheme === undefined ? DEFAULT_THEME : normalizeTheme(profileTheme)
+    const fallbackMode =
+      profileTheme === MONOCHROME_LIGHT_THEME ? 'light' : 'dark'
 
-    if (profileTheme === undefined) {
-      setTheme(getStoredMonochromeTheme() ?? DEFAULT_THEME)
-      return
-    }
-
-    if (profileTheme === LEGACY_MONOCHROME_THEME) {
-      setTheme(getStoredMonochromeTheme() ?? MONOCHROME_DARK_THEME)
-      return
-    }
-
-    const nextTheme = normalizeTheme(profileTheme)
     setTheme(nextTheme)
-    storeMonochromeTheme(nextTheme)
+    setMode(storedMode ?? fallbackMode)
   }, [profile?.theme])
 
   useEffect(() => {
     const root = document.documentElement
-    const isLight = isLightMonochromeTheme(theme)
     root.dataset.theme = theme
-    root.dataset.mode = isLight ? 'light' : 'dark'
-    root.style.colorScheme = isLight ? 'light' : 'dark'
-  }, [theme])
+    root.dataset.mode = mode
+    root.style.colorScheme = mode
+  }, [mode, theme])
 
   const applyTheme = useCallback(async (nextTheme: AppTheme) => {
     const previousTheme = theme
+    const previousMode = mode
     const normalizedNextTheme = normalizeTheme(nextTheme)
+    const nextMode: ColorMode =
+      nextTheme === MONOCHROME_LIGHT_THEME
+        ? 'light'
+        : nextTheme === MONOCHROME_DARK_THEME
+          ? 'dark'
+          : mode
+
     setTheme(normalizedNextTheme)
-    storeMonochromeTheme(normalizedNextTheme)
+    setMode(nextMode)
+    storeMode(nextMode)
 
     if (!user) {
       return
@@ -113,23 +110,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     setSavingTheme(true)
     try {
-      await updateUserTheme(user.uid, normalizedNextTheme)
+      await updateUserTheme(user.uid, nextTheme, nextMode)
     } catch (error) {
       setTheme(previousTheme)
-      storeMonochromeTheme(previousTheme)
+      setMode(previousMode)
+      storeMode(previousMode)
       throw error
     } finally {
       setSavingTheme(false)
     }
-  }, [theme, user])
+  }, [mode, theme, user])
+
+  const toggleMode = useCallback(() => {
+    const nextMode = getOtherColorMode(mode)
+    setMode(nextMode)
+    storeMode(nextMode)
+  }, [mode])
 
   const value = useMemo(
     () => ({
       theme,
+      mode,
       applyTheme,
+      toggleMode,
       savingTheme,
     }),
-    [applyTheme, savingTheme, theme],
+    [applyTheme, mode, savingTheme, theme, toggleMode],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

@@ -20,8 +20,11 @@ import {
 } from '@/lib/monthly-goal-progress'
 import {
   isOluwateniolaOyetola,
+  isSomadeToluwani,
   OLUWATENIOLA_OYETOLA_GOALS,
   resolveDefaultTargetCount,
+  SOMADE_GOALS,
+  type MonthlyGoalDefaultItem,
 } from '@/lib/monthly-goal-defaults'
 import type {
   MonthlyAccountabilityPublicDocument,
@@ -189,20 +192,44 @@ export async function deleteMonthlyGoal(goalId: string) {
   await deleteDoc(doc(requireDb(), 'monthlyGoals', goalId))
 }
 
+interface DefaultGoalOwner {
+  matches: (displayName: string) => boolean
+  board: MonthlyGoalBoard
+  goals: MonthlyGoalDefaultItem[]
+  idPrefix: string
+}
+
+const OLUWATENIOLA_DEFAULT_GOAL_OWNER: DefaultGoalOwner = {
+  matches: isOluwateniolaOyetola,
+  board: 'tewa',
+  goals: OLUWATENIOLA_OYETOLA_GOALS,
+  idPrefix: 'oluwateniola',
+}
+
+const SOMADE_DEFAULT_GOAL_OWNER: DefaultGoalOwner = {
+  matches: isSomadeToluwani,
+  board: 'personal',
+  goals: SOMADE_GOALS,
+  idPrefix: 'somade',
+}
+
 /**
- * Add the seven personal defaults once for Oluwateniola Oyetola's current-month
- * board. Existing goals are never edited or deleted, and other accounts are
- * explicitly excluded. Deterministic document IDs make retries idempotent.
+ * Add an owner's defaults once for their current-month board. Existing goals
+ * are never edited or deleted. Deterministic document IDs and title checks make
+ * retries idempotent while keeping each owner's goals separate.
  */
-export async function ensureOluwateniolaOyetolaGoals(params: {
-  uid: string
-  displayName: string
-  monthKey: string
-}) {
+async function ensureDefaultGoals(
+  params: {
+    uid: string
+    displayName: string
+    monthKey: string
+  },
+  owner: DefaultGoalOwner,
+) {
   if (
-    !isOluwateniolaOyetola(params.displayName) ||
+    !owner.matches(params.displayName) ||
     params.monthKey !== getCurrentMonthKey() ||
-    getOwnedGoalBoard(params.displayName) !== 'tewa'
+    getOwnedGoalBoard(params.displayName) !== owner.board
   ) {
     return 0
   }
@@ -214,7 +241,10 @@ export async function ensureOluwateniolaOyetolaGoals(params: {
   const boardGoals = snapshot.docs
     .map((item) => item.data() as MonthlyGoalDocument)
     .filter(
-      (goal) => goal.board === 'tewa' && goal.monthKey === params.monthKey,
+      (goal) =>
+        goal.userId === params.uid &&
+        goal.board === owner.board &&
+        goal.monthKey === params.monthKey,
     )
   const existingTitles = new Set(
     boardGoals.map((goal) => goal.title.trim().toLowerCase()),
@@ -224,12 +254,12 @@ export async function ensureOluwateniolaOyetolaGoals(params: {
     boardGoals.length > 0
       ? Math.max(...boardGoals.map((goal) => goal.displayOrder)) + 1
       : 0
-  const goalsToCreate = OLUWATENIOLA_OYETOLA_GOALS.map((item, index) => ({
+  const goalsToCreate = owner.goals.map((item, index) => ({
     item,
     goalRef: doc(
       database,
       'monthlyGoals',
-      `${params.uid}_${params.monthKey}_oluwateniola_${index}`,
+      `${params.uid}_${params.monthKey}_${owner.idPrefix}_${index}`,
     ),
   })).filter(
     ({ item, goalRef }) =>
@@ -247,7 +277,7 @@ export async function ensureOluwateniolaOyetolaGoals(params: {
     batch.set(goalRef, {
       id: goalRef.id,
       userId: params.uid,
-      board: 'tewa',
+      board: owner.board,
       monthKey: params.monthKey,
       category: item.category,
       title: item.title,
@@ -264,6 +294,22 @@ export async function ensureOluwateniolaOyetolaGoals(params: {
 
   await batch.commit()
   return goalsToCreate.length
+}
+
+export async function ensureOluwateniolaOyetolaGoals(params: {
+  uid: string
+  displayName: string
+  monthKey: string
+}) {
+  return ensureDefaultGoals(params, OLUWATENIOLA_DEFAULT_GOAL_OWNER)
+}
+
+export async function ensureSomadeToluwaniGoals(params: {
+  uid: string
+  displayName: string
+  monthKey: string
+}) {
+  return ensureDefaultGoals(params, SOMADE_DEFAULT_GOAL_OWNER)
 }
 
 export async function copyGoalsFromMonth(params: {
