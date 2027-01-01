@@ -269,6 +269,36 @@
   --tracker-tint-5: 32 95% 58%;
 }
 
+[data-theme='Black & White'] {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --card: 0 0% 7%;
+  --card-foreground: 0 0% 100%;
+  --border: 0 0% 24%;
+  --input: 0 0% 24%;
+  --primary: 0 0% 100%;
+  --primary-foreground: 0 0% 0%;
+  --muted: 0 0% 14%;
+  --muted-foreground: 0 0% 68%;
+  --accent: 0 0% 16%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 0 0% 100%;
+  --destructive: 0 0% 60%;
+  --destructive-foreground: 0 0% 0%;
+  --shadow: 0 0% 0%;
+  --surface-strong: 0 0% 12%;
+  --soft-fill: 0 0% 14%;
+  --soft-foreground: 0 0% 92%;
+  --ring-move: 0 0% 100%;
+  --ring-goals: 0 0% 72%;
+  --ring-tewa: 0 0% 46%;
+  --tracker-tint-1: 0 0% 100%;
+  --tracker-tint-2: 0 0% 78%;
+  --tracker-tint-3: 0 0% 56%;
+  --tracker-tint-4: 0 0% 38%;
+  --tracker-tint-5: 0 0% 88%;
+}
+
 @layer base {
   * {
     @apply border-border;

@@ -68,6 +68,11 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    host: '0.0.0.0',
+    // Arena previews use generated e2b.app hostnames.
+    allowedHosts: ['.e2b.app'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

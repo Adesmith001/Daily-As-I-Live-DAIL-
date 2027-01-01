@@ -92,4 +92,14 @@ export const THEME_OPTIONS: Array<{
       border: '240 4% 19%',
     },
   },
+  {
+    name: 'Black & White',
+    description: 'A monochrome mode with pure black, white, and grayscale only.',
+    preview: {
+      background: '0 0% 3%',
+      primary: '0 0% 100%',
+      accent: '0 0% 65%',
+      border: '0 0% 20%',
+    },
+  },
 ]

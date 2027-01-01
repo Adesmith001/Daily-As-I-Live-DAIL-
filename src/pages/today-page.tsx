@@ -382,7 +382,7 @@ export function TodayPage() {
           <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-xs text-muted-foreground">
-                No monthly goals yet. Open Monthly Goals to load your template or add goals.
+                No monthly goals yet. Open Monthly Goals to add your goals.
               </p>
               <Button asChild size="sm">
                 <Link to="/goals">Open Monthly Goals</Link>

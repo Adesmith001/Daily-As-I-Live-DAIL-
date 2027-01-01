@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Circle,
   Copy,
   Pencil,
   Plus,
-  Sparkles,
   Trash2,
 } from 'lucide-react'
 
@@ -16,6 +16,13 @@ import { PaginationControls } from '@/components/common/pagination-controls'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   formatFriendlyDay,
   getCurrentMonthKey,
@@ -28,13 +35,11 @@ import {
 import {
   countCompletionsInWeek,
   getCompletedDatesForGoal,
+  getGoalCategoryProgress,
+  getGoalMonthProgress,
   getGoalProgressPercent,
   paginateItems,
 } from '@/lib/monthly-goal-progress'
-import {
-  MONTHLY_GOAL_TEMPLATES,
-  type MonthlyGoalTemplate,
-} from '@/lib/monthly-goal-templates'
 import { cn } from '@/lib/utils'
 import type {
   MonthlyGoalBoard,
@@ -55,7 +60,6 @@ export function MonthlyGoalBoardView({
   onAddGoal,
   onEditGoal,
   onDeleteGoal,
-  onImportTemplate,
   onCopyPreviousMonth,
 }: {
   board: MonthlyGoalBoard
@@ -68,7 +72,6 @@ export function MonthlyGoalBoardView({
   onAddGoal: () => void
   onEditGoal: (goal: MonthlyGoalDocument) => void
   onDeleteGoal: (goal: MonthlyGoalDocument) => Promise<void>
-  onImportTemplate: (template: MonthlyGoalTemplate) => Promise<void>
   onCopyPreviousMonth: () => Promise<void>
 }) {
   const today = getTodayKey()
@@ -78,7 +81,6 @@ export function MonthlyGoalBoardView({
   const [selectedDate, setSelectedDate] = useState(defaultDate)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [page, setPage] = useState(1)
-  const [showTemplates, setShowTemplates] = useState(false)
 
   // Keep selectedDate within the currently viewed month
   const activeDate =
@@ -89,13 +91,18 @@ export function MonthlyGoalBoardView({
     [activeDate],
   )
 
-  const categories = useMemo(() => {
-    const seen = new Set<string>()
-    for (const goal of goals) {
-      seen.add(goal.category)
-    }
-    return ['all', ...Array.from(seen)]
-  }, [goals])
+  const categoryProgress = useMemo(
+    () => getGoalCategoryProgress(goals, logs, monthKey),
+    [goals, logs, monthKey],
+  )
+  const overallProgress = useMemo(
+    () => getGoalMonthProgress(goals, logs, monthKey),
+    [goals, logs, monthKey],
+  )
+  const selectedProgress =
+    selectedCategory === 'all'
+      ? overallProgress.percent
+      : categoryProgress.find((item) => item.category === selectedCategory)?.percent ?? 0
 
   const filteredGoals = useMemo(() => {
     if (selectedCategory === 'all') {
@@ -138,7 +145,7 @@ export function MonthlyGoalBoardView({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-border bg-card p-4">
         <div className="space-y-1">
           <p className="section-kicker">
-            {board === 'tewa' ? "Teniola's daily check-in" : 'Daily check-in'}
+            {board === 'tewa' ? "Oluwateniola's daily check-in" : 'Daily check-in'}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -181,15 +188,6 @@ export function MonthlyGoalBoardView({
           <Badge variant="secondary">
             {completedTodayCount}/{activeGoalCount} done
           </Badge>
-          <Button
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => setShowTemplates((current) => !current)}
-          >
-            <Sparkles className="size-4" />
-            Templates
-          </Button>
           <Button size="sm" type="button" onClick={onAddGoal}>
             <Plus className="size-4" />
             Add goal
@@ -197,79 +195,17 @@ export function MonthlyGoalBoardView({
         </div>
       </div>
 
-      {showTemplates || goals.length === 0 ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          {MONTHLY_GOAL_TEMPLATES.filter((template) =>
-            template.id === (board === 'tewa' ? 'teniola' : 'tolu'),
-          ).map((template) => {
-            const isRecommended =
-              (board === 'tewa' && template.id === 'teniola') ||
-              (board === 'personal' && template.id === 'tolu')
-
-            return (
-              <Card
-                key={template.id}
-                className={cn(isRecommended && 'ring-1 ring-primary/40')}
-              >
-                <CardContent className="space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">
-                        {template.name}
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        {template.subtitle}
-                      </p>
-                    </div>
-                    <Badge variant={isRecommended ? 'default' : 'outline'}>
-                      {template.items.length} goals
-                    </Badge>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {template.items.slice(0, 4).map((item) => (
-                      <span
-                        key={item.title}
-                        className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-[0.7rem] text-muted-foreground"
-                      >
-                        {item.title}
-                      </span>
-                    ))}
-                    {template.items.length > 4 ? (
-                      <span className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-[0.7rem] text-muted-foreground">
-                        +{template.items.length - 4} more
-                      </span>
-                    ) : null}
-                  </div>
-                  <Button
-                    className="w-full"
-                    size="sm"
-                    type="button"
-                    variant={isRecommended ? 'default' : 'outline'}
-                    onClick={() => {
-                      void onImportTemplate(template)
-                      setShowTemplates(false)
-                    }}
-                  >
-                    Load {template.personLabel} template
-                  </Button>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      ) : null}
-
       {goals.length === 0 ? (
         <EmptyState
           actionLabel="Add custom goal"
           description={
             board === 'tewa'
-              ? "Load Teniola's December template above or add custom goals to start tracking Teniola's monthly goals daily."
-              : 'Pick a starter template above or add your own monthly goals.'
+              ? "Add custom goals to start tracking this month's goals daily."
+              : 'Add your own monthly goals to start tracking them daily.'
           }
           title={
             board === 'tewa'
-              ? "No goals on Teniola's board for this month yet"
+              ? "No goals on Oluwateniola's board for this month yet"
               : 'No monthly goals for this month yet'
           }
           onAction={onAddGoal}
@@ -277,26 +213,72 @@ export function MonthlyGoalBoardView({
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-medium transition',
-                    selectedCategory === category
-                      ? 'border-transparent bg-foreground text-background'
-                      : 'border-border bg-card text-muted-foreground hover:text-foreground',
-                  )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  aria-label="Filter goals by category"
+                  className="w-full justify-between sm:w-80"
                   type="button"
-                  onClick={() => {
-                    setSelectedCategory(category)
+                  variant="outline"
+                >
+                  <span className="flex items-center gap-2">
+                    <span>
+                      {selectedCategory === 'all' ? 'All categories' : selectedCategory}
+                    </span>
+                    <Badge variant="secondary">{selectedProgress}%</Badge>
+                  </span>
+                  <ChevronDown className="size-4 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-80">
+                <DropdownMenuLabel>Monthly category progress</DropdownMenuLabel>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setSelectedCategory('all')
                     setPage(1)
                   }}
                 >
-                  {category === 'all' ? `All (${goals.length})` : category}
-                </button>
-              ))}
-            </div>
+                  <div className="w-full space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <span>All categories</span>
+                      <span className="tabular-nums font-semibold">
+                        {overallProgress.percent}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${overallProgress.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                </DropdownMenuItem>
+                {categoryProgress.map((item) => (
+                  <DropdownMenuItem
+                    key={item.category}
+                    onSelect={() => {
+                      setSelectedCategory(item.category)
+                      setPage(1)
+                    }}
+                  >
+                    <div className="w-full space-y-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <span>{item.category}</span>
+                        <span className="tabular-nums font-semibold">
+                          {item.percent}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{ width: `${item.percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {hasPreviousMonthGoals ? (
               <Button
@@ -380,7 +362,7 @@ export function MonthlyGoalBoardView({
                           />
                         </div>
                         <span className="shrink-0 text-xs font-medium text-muted-foreground">
-                          {monthlyCount}/{goal.targetCount} this month
+                          {monthlyCount}/{goal.targetCount} this month · {progressPct}%
                           {goal.cadence === 'weekly_5' ? ` (${weeklyCount}/5 wk)` : ''}
                         </span>
                       </div>

@@ -1,4 +1,5 @@
 import { getCurrentWeekDays, parseDateKey } from '@/lib/date'
+import { isOluwateniolaOyetola } from '@/lib/monthly-goal-defaults'
 import type {
   MonthlyAccountabilityPublicDocument,
   MonthlyAccountabilityGoalSummary,
@@ -13,21 +14,25 @@ function normalizeName(name: string) {
 
 // Keep the existing Firestore board keys so goals and check-ins retain their IDs.
 export function getOwnedGoalBoard(displayName: string): MonthlyGoalBoard {
-  return normalizeName(displayName) === 'oyetola teniola' ? 'tewa' : 'personal'
+  return isOluwateniolaOyetola(displayName) ? 'tewa' : 'personal'
 }
 
 export function getAccountabilityBoards(
   boards: MonthlyAccountabilityPublicDocument[],
   currentUserId?: string,
 ) {
-  const partners = ['Somade Toluwani', 'Oyetola Teniola']
+  const partners = ['Somade Toluwani', 'Oluwateniola Oyetola']
   return partners
     .flatMap((displayName) => {
-      // Old partner snapshots were labelled Tewa. Resolve their actual owner
-      // using that account's named snapshot, never another account's copy.
-      const identity = boards.find((board) =>
-        normalizeName(board.displayName) === normalizeName(displayName),
-      )
+      // Resolve both the full name and the older Oyetola Teniola label to the
+      // same owner, while never using another account's copied snapshot.
+      const identity = boards.find((board) => {
+        const sameName = normalizeName(board.displayName) === normalizeName(displayName)
+        const samePerson =
+          isOluwateniolaOyetola(board.displayName) &&
+          isOluwateniolaOyetola(displayName)
+        return sameName || samePerson
+      })
       const owned = identity && boards.find((board) =>
         board.userId === identity.userId && board.board === getOwnedGoalBoard(displayName),
       )
@@ -111,4 +116,62 @@ export function getGoalProgressPercent(
     return 0
   }
   return Math.min(100, Math.round((completedCount / targetCount) * 100))
+}
+
+export interface GoalMonthProgress {
+  completed: number
+  target: number
+  percent: number
+}
+
+/** Calculate capped monthly progress without letting one goal offset another. */
+export function getGoalMonthProgress(
+  goals: MonthlyGoalDocument[],
+  logs: MonthlyGoalLogDocument[],
+  monthKey: string,
+): GoalMonthProgress {
+  const monthGoals = goals.filter(
+    (goal) => goal.monthKey === monthKey && goal.isActive,
+  )
+  const monthPrefix = `${monthKey}-`
+  const completed = monthGoals.reduce((total, goal) => {
+    const completedDates = getCompletedDatesForGoal(goal.id, logs).filter((date) =>
+      date.startsWith(monthPrefix),
+    )
+    return total + Math.min(completedDates.length, goal.targetCount)
+  }, 0)
+  const target = monthGoals.reduce((total, goal) => total + goal.targetCount, 0)
+
+  return {
+    completed,
+    target,
+    percent: getGoalProgressPercent(completed, target),
+  }
+}
+
+export interface GoalCategoryProgress extends GoalMonthProgress {
+  category: string
+}
+
+export function getGoalCategoryProgress(
+  goals: MonthlyGoalDocument[],
+  logs: MonthlyGoalLogDocument[],
+  monthKey: string,
+): GoalCategoryProgress[] {
+  const categories = Array.from(
+    new Set(
+      goals
+        .filter((goal) => goal.monthKey === monthKey)
+        .map((goal) => goal.category),
+    ),
+  )
+
+  return categories.map((category) => ({
+    category,
+    ...getGoalMonthProgress(
+      goals.filter((goal) => goal.category === category),
+      logs,
+      monthKey,
+    ),
+  }))
 }

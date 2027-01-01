@@ -51,7 +51,7 @@ const pageTitles: Record<string, { kicker: string; title: string; description: s
   '/history': {
     kicker: 'Trends & Calendar',
     title: 'History',
-    description: 'Tap any day ring on the calendar to inspect your activity.',
+    description: 'Explore score trends or tap a day on the activity calendar to inspect your activity.',
   },
   '/settings': {
     kicker: 'Preferences',

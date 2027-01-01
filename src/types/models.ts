@@ -11,6 +11,7 @@ export type AppTheme =
   | 'Rose'
   | 'Sand'
   | 'Slate'
+  | 'Black & White'
 
 export interface UserDocument {
   uid: string
